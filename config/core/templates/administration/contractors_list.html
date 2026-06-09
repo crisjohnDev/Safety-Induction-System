@@ -1,0 +1,157 @@
+{% extends "assets/admin_base.html" %}
+
+{% block content %}
+<div class="topbar">
+    <div>
+        <div class="title">Contractor Database</div>
+        <div class="subtitle">Monitor operational profiles and license validity trackings</div>
+    </div>
+
+    <a href="{% url 'add_contractor' %}" class="btn btn-dark btn-sm px-3 py-2 d-flex align-items-center gap-2" style="border-radius: 8px; text-decoration: none;">
+        <i class="bi bi-person-plus"></i> Add Contractor
+    </a>
+</div>
+
+<div class="panel">
+    <div class="table-responsive">
+        <table class="table align-middle table-hover mb-0" id="contractorTable">
+            <thead>
+                <tr>
+                    <th class="border-bottom-0">Contractor Name</th>
+                    <th class="border-bottom-0">ID Number</th>
+                    <th class="border-bottom-0">License Expiry Date</th>
+                    <th class="border-bottom-0 text-end">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for c in contractors %}
+                    <tr>
+                        <td class="fw-medium">
+                            <i class="bi bi-briefcase text-muted me-2"></i>{{ c.name }}
+                        </td>
+                        <td>
+                            <span class="text-secondary small font-monospace bg-light px-2 py-1 rounded" style="border: 1px solid var(--border);">{{ c.sn }}</span>
+                        </td>
+                        <td class="expiry-cell" data-expiry="{{ c.expiry_date|date:'Y-m-d' }}">
+                            <span class="date-text text-muted"><i class="bi bi-calendar3 small me-1"></i>{{ c.expiry_date|date:"M d, Y" }}</span>
+                        </td>
+                        <td class="text-end">
+                            <div class="d-inline-flex gap-2">
+                                <a href="{% url 'view_contractor' c.id %}" class="btn btn-sm btn-light border px-2 py-1" style="border-radius: 6px; text-decoration: none; font-size: 13px;">
+                                    <i class="bi bi-eye"></i> View
+                                </a>
+                                <a href="{% url 'update_contractor' c.id %}" class="btn btn-sm btn-light border px-2 py-1" style="border-radius: 6px; text-decoration: none; font-size: 13px;">
+                                    <i class="bi bi-pencil"></i> Update
+                                </a>
+                                <button type="button" 
+                                class="delete-btn btn btn-sm btn-light border text-danger px-2 py-1" 
+                                data-url="{% url 'contractor_delete' c.id %}"
+                                data-id="{{ c.id }}"
+                                data-name="{{ c.name }}"
+                                style="border-radius: 6px; font-size: 13px;">
+                                    <i class="bi bi-trash"></i> Delete
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="4" class="text-center py-5 text-muted">
+                            <i class="bi bi-people display-6 mb-2 d-block text-secondary"></i>
+                            No contractors found in the database.
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" style="max-width: 400px;">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 16px;">
+            <div class="modal-body p-4 text-center">
+                <div class="text-danger bg-danger-subtle d-inline-flex align-items-center justify-content-center mb-3 rounded-circle" style="width: 56px; height: 56px; font-size: 24px;">
+                    <i class="bi bi-exclamation-triangle"></i>
+                </div>
+                <h5 class="fw-bold text-dark mb-2" id="deleteModalLabel">Delete Profile</h5>
+                <p class="text-muted small mb-4">
+                    Are you sure you want to delete <strong id="deviceName" class="text-dark"></strong>? This action cannot be undone.
+                </p>
+                <div class="d-flex gap-2 justify-content-center">
+                    <button type="button" class="btn btn-light border w-50 py-2 fw-medium" data-bs-dismiss="modal" style="border-radius: 8px; font-size: 14px;">
+                        Cancel
+                    </button>
+                    <form id="deleteForm" method="POST" class="w-50">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-danger w-100 py-2 fw-medium" style="border-radius: 8px; font-size: 14px;">
+                            Confirm Delete
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        const targetDateCells = document.querySelectorAll(".expiry-cell");
+        const modernTimelineBaseline = new Date(); 
+
+        const deleteModal = new bootstrap.Modal(document.getElementById('deleteModal'));
+        const deleteForm = document.getElementById('deleteForm');
+        const deviceNameSpan = document.getElementById('deviceName');
+
+        targetDateCells.forEach(cell => {
+            const ISOStringValue = cell.getAttribute("data-expiry");
+            if (!ISOStringValue) return;
+
+            const expiryDateTimeInstance = new Date(ISOStringValue);
+            
+            const sixMonthsInMilliseconds = 6 * 30.44 * 24 * 60 * 60 * 1000;
+            const operationalTimeDeficit = expiryDateTimeInstance - modernTimelineBaseline;
+
+            if (operationalTimeDeficit <= 0) {
+                const criticalIndicator = document.createElement("span");
+                criticalIndicator.className = "badge-soft badge-soft-secondary ms-2 text-danger border-danger-subtle bg-danger-subtle";
+                criticalIndicator.style.cssText = "font-size: 11px; padding: 2px 6px;";
+                criticalIndicator.innerHTML = '<i class="bi bi-x-circle-fill me-1"></i>Expired';
+                cell.appendChild(criticalIndicator);
+            } else if (operationalTimeDeficit <= sixMonthsInMilliseconds) {
+                const warningIndicator = document.createElement("span");
+                warningIndicator.className = "badge-soft badge-soft-warning ms-2";
+                warningIndicator.style.cssText = "font-size: 11px; padding: 2px 6px; animation: pulse 2s infinite;";
+                warningIndicator.innerHTML = '<i class="bi bi-exclamation-triangle-fill me-1"></i>Near Expiry';
+                cell.appendChild(warningIndicator);
+                
+                const trackingLabelText = cell.querySelector(".date-text");
+                if (trackingLabelText) {
+                    trackingLabelText.classList.replace("text-muted", "text-dark");
+                    trackingLabelText.classList.add("fw-medium");
+                }
+            }
+        });
+
+        document.querySelectorAll('.delete-btn').forEach(button => {
+            button.addEventListener('click', function () {
+                const url = this.getAttribute('data-url');
+                const name = this.getAttribute('data-name');
+
+                deleteForm.action = url;
+                deviceNameSpan.textContent = name;
+
+                deleteModal.show();
+            });
+        });
+    });
+</script>
+
+<style>
+    @keyframes pulse {
+        0% { opacity: 0.85; }
+        50% { opacity: 1; transform: scale(1.02); }
+        100% { opacity: 0.85; }
+    }
+</style>
+{% endblock %}

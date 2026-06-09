@@ -1,0 +1,182 @@
+{% extends "assets/admin_base.html" %}
+
+{% block content %}
+<div class="topbar">
+    <div>
+        <div class="title">Contractor Document Profile</div>
+        <div class="subtitle">Review active credentials, biometric capture registry, and license telemetry parameters</div>
+    </div>
+
+    <div class="d-flex gap-2">
+        <a href="{% url 'contractors_list' %}" class="btn btn-outline-secondary btn-sm px-3 py-2 d-flex align-items-center gap-2" style="border-radius: 8px; text-decoration: none; font-size: 13px;">
+            <i class="bi bi-arrow-left"></i> Back to Database
+        </a>
+        <a href="{% url 'update_contractor' contractor.id %}" class="btn btn-dark btn-sm px-3 py-2 d-flex align-items-center gap-2" style="border-radius: 8px; text-decoration: none; font-size: 13px;">
+            <i class="bi bi-pencil-square"></i> Update Profile
+        </a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-12 col-lg-7">
+        <div class="panel mt-0 h-100 shadow-sm p-4">
+            <h5 class="fw-bold mb-4" style="font-size: 15px;"><i class="bi bi-card-text me-2 text-muted"></i>Registration Overview</h5>
+            
+            <div class="d-flex flex-column gap-4">
+                <div>
+                    <label class="text-muted small fw-bold text-uppercase d-block mb-1" style="font-size: 11px; letter-spacing: 0.5px;">Contractor Full Name</label>
+                    <div class="fs-5 fw-semibold text-dark">
+                        <i class="bi bi-person me-2 text-muted"></i>{{ contractor.name }}
+                    </div>
+                </div>
+
+                <div>
+                    <label class="text-muted small fw-bold text-uppercase d-block mb-1" style="font-size: 11px; letter-spacing: 0.5px;">Government / License ID Number</label>
+                    <div>
+                        <span class="font-monospace bg-light border px-2 py-1 rounded text-secondary fs-6" style="border-color: var(--border) !important;">
+                            {{ contractor.sn }}
+                        </span>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="text-muted small fw-bold text-uppercase d-block mb-1" style="font-size: 11px; letter-spacing: 0.5px;">Classification / Profile Type</label>
+                    <div class="mt-1">
+                        {% if contractor.type == 1 or contractor.type == "1" %}
+                            <span class="badge-soft badge-soft-success fs-6" style="padding: 4px 10px;">
+                                <i class="bi bi-person-workspace me-1"></i> Staff
+                            </span>
+                        {% elif contractor.type == 2 or contractor.type == "2" %}
+                            <span class="badge-soft badge-soft-primary fs-6" style="padding: 4px 10px;">
+                                <i class="bi bi-person-bounding-box me-1"></i> Visitor
+                            </span>
+                        {% elif contractor.type == 3 or contractor.type == "3" %}
+                            <span class="badge-soft text-danger bg-danger-subtle border-danger-subtle fs-6" style="padding: 4px 10px;">
+                                <i class="bi bi-shield-slash-fill me-1"></i> Blacklist
+                            </span>
+                        {% else %}
+                            <span class="badge-soft badge-soft-secondary fs-6" style="padding: 4px 10px;">
+                                <i class="bi bi-question-circle me-1"></i> Unassigned ({{ contractor.type|default:"None" }})
+                            </span>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div>
+                    <label class="text-muted small fw-bold text-uppercase d-block mb-1" style="font-size: 11px; letter-spacing: 0.5px;">License Expiry Date Verification</label>
+                    <div class="d-flex align-items-center gap-2 mt-1 expiry-cell" data-expiry="{{ contractor.expiry_date|date:'Y-m-d' }}">
+                        <span class="date-text text-dark fw-semibold fs-6">
+                            <i class="bi bi-calendar3 text-muted me-2"></i>{{ contractor.expiry_date|date:"F d, Y" }}
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-lg-5">
+        <div class="panel mt-0 h-100 text-center d-flex flex-column shadow-sm p-4">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h5 class="fw-bold m-0" style="font-size: 15px;"><i class="bi bi-shield-check me-2 text-muted"></i>Biometric Profile</h5>
+                <span id="validityStatusBadge" class="badge-soft badge-soft-secondary"><i class="bi bi-circle me-1"></i>Evaluating System...</span>
+            </div>
+
+            <div class="position-relative mx-auto bg-light border overflow-hidden d-flex align-items-center justify-content-center shadow-inner" 
+                 style="width: 100%; max-width: 320px; aspect-ratio: 1/1; border-radius: 16px; border: 1px solid var(--border) !important;">
+                
+                {% if contractor.image %}
+                    <img src="{% if 'data:image' in contractor.image %}{{ contractor.image }}{% else %}{{ contractor.image.url }}{% endif %}" 
+                         alt="{{ contractor.name }} Portrait" 
+                         class="w-100 h-100 object-fit-cover">
+                {% else %}
+                    <div class="text-center p-4">
+                        <i class="bi bi-person-bounding-box text-muted display-4 d-block mb-2"></i>
+                        <span class="small text-muted d-block">No Face Biometrics Encoded</span>
+                    </div>
+                {% endif %}
+            </div>
+
+            <div class="mt-4 text-center">
+                <small class="text-muted block">
+                    <i class="bi bi-info-circle me-1"></i> Biometric snapshots are encrypted using baseline matrix hashes for gate-terminal matching logic.
+                </small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        const expiryCell = document.querySelector(".expiry-cell");
+        const statusBadge = document.getElementById("validityStatusBadge");
+        
+        // System wide security override checks for blacklisted entities
+        const isBlacklisted = {% if contractor.type == 3 or contractor.type == "3" %}true{% else %}false{% endif %};
+        
+        if (!expiryCell) return;
+
+        const ISOStringValue = expiryCell.getAttribute("data-expiry");
+        if (!ISOStringValue) return;
+
+        const expiryDate = new Date(ISOStringValue);
+        const systemTimelineNow = new Date();
+        
+        const sixMonthsInMs = 6 * 30.44 * 24 * 60 * 60 * 1000;
+        const remainingDeficitTime = expiryDate - systemTimelineNow;
+
+        // Priority 1: Check Blacklist Status Regardless of Expiry Window 
+        if (isBlacklisted) {
+            statusBadge.className = "badge-soft text-danger bg-danger-subtle border-danger-subtle";
+            statusBadge.innerHTML = '<i class="bi bi-shield-slash-fill me-1"></i>System Revoked';
+            
+            const blackListIndicator = document.createElement("span");
+            blackListIndicator.className = "badge-soft text-danger bg-danger-subtle border-danger-subtle ms-2";
+            blackListIndicator.style.cssText = "font-size: 11px; padding: 3px 8px;";
+            blackListIndicator.innerHTML = '<i class="bi bi-exclamation-octagon-fill me-1"></i>Clearance Void';
+            expiryCell.appendChild(blackListIndicator);
+            return;
+        }
+
+        // Priority 2: Standard Temporal Expiry Tracks
+        if (remainingDeficitTime <= 0) {
+            const expiredBadge = document.createElement("span");
+            expiredBadge.className = "badge-soft text-danger bg-danger-subtle border-danger-subtle ms-2";
+            expiredBadge.style.cssText = "font-size: 11px; padding: 3px 8px;";
+            expiredBadge.innerHTML = '<i class="bi bi-x-circle-fill me-1"></i>Expired';
+            expiryCell.appendChild(expiredBadge);
+
+            statusBadge.className = "badge-soft text-danger bg-danger-subtle border-danger-subtle";
+            statusBadge.innerHTML = '<i class="bi bi-lock-fill me-1"></i>Access Denied';
+        } else if (remainingDeficitTime <= sixMonthsInMs) {
+            const alertBadge = document.createElement("span");
+            alertBadge.className = "badge-soft badge-soft-warning ms-2";
+            alertBadge.style.cssText = "font-size: 11px; padding: 3px 8px; animation: pulse 2s infinite;";
+            alertBadge.innerHTML = '<i class="bi bi-exclamation-triangle-fill me-1"></i>Near Expiry';
+            expiryCell.appendChild(alertBadge);
+
+            statusBadge.className = "badge-soft badge-soft-warning";
+            statusBadge.innerHTML = '<i class="bi bi-exclamation-octagon-fill me-1"></i>Flagged Warning';
+        } else {
+            const approvedBadge = document.createElement("span");
+            approvedBadge.className = "badge-soft badge-soft-success ms-2";
+            approvedBadge.style.cssText = "font-size: 11px; padding: 3px 8px;";
+            approvedBadge.innerHTML = '<i class="bi bi-check-circle-fill me-1"></i>Valid';
+            expiryCell.appendChild(approvedBadge);
+
+            statusBadge.className = "badge-soft badge-soft-success";
+            statusBadge.innerHTML = '<i class="bi bi-shield-check me-1"></i>Authorized Clearance';
+        }
+    });
+</script>
+
+<style>
+    @keyframes pulse {
+        0% { opacity: 0.85; }
+        50% { opacity: 1; transform: scale(1.02); }
+        100% { opacity: 0.85; }
+    }
+    .shadow-inner {
+        box-shadow: inset 0 2px 4px 0 rgba(0, 0, 0, 0.05);
+    }
+</style>
+{% endblock %}

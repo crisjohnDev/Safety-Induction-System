@@ -1,0 +1,215 @@
+{% extends "assets/admin_base.html" %}
+{% load tz %}
+
+{% block content %}
+<div class="topbar">
+    <div>
+        <div class="title">System Access Logs</div>
+        <div class="subtitle">Monitor real-time contractor verification status and biometric logs</div>
+    </div>
+
+    <div class="d-flex align-items-center gap-2 match-box flex-wrap">
+        
+        <div class="input-group shadow-sm" style="max-width: 180px;">
+            <span class="input-group-text bg-white border-end-0 text-muted" style="border-radius: 8px 0 0 8px; padding-right: 5px;">
+                <i class="bi bi-calendar-event"></i>
+            </span>
+            <input 
+                type="date" 
+                id="logDateFilterInput" 
+                class="form-control border-start-0 ps-1" 
+                style="border-radius: 0 8px 8px 0; font-size: 13px; height: 38px; cursor: pointer;">
+        </div>
+
+        <div class="input-group shadow-sm" style="max-width: 260px;">
+            <span class="input-group-text bg-white border-end-0 text-muted" style="border-radius: 8px 0 0 8px;">
+                <i class="bi bi-search" id="searchIcon"></i>
+                <span id="searchSpinner" class="spinner-border spinner-border-sm text-secondary d-none" role="status"></span>
+            </span>
+            <input 
+                type="text" 
+                id="logSearchInput" 
+                class="form-control border-start-0 ps-1" 
+                placeholder="Search name or ID number..." 
+                style="border-radius: 0 8px 8px 0; font-size: 13px; height: 38px;"
+                disabled> 
+        </div>
+
+        <button id="syncLogsBtn" class="btn btn-dark d-flex align-items-center gap-2 shadow-sm" style="border-radius: 8px; font-size: 13px; height: 38px; padding: 0 16px; white-space: nowrap;">
+            <i id="syncIcon" class="bi bi-arrow-clockwise"></i>
+            <span id="syncSpinner" class="spinner-border spinner-border-sm d-none" role="status" aria-hidden="true"></span>
+            <span id="syncText">Sync Logs</span>
+        </button>
+    </div>
+</div>
+
+<div class="panel mt-0 shadow-sm">
+    <div class="table-responsive">
+        <table class="table align-middle table-hover mb-0" id="logsTable">
+            <thead>
+                <tr>
+                    <th class="border-bottom-0 py-3">Contractor Name</th>
+                    <th class="border-bottom-0 py-3">ID Number</th>
+                    <th class="border-bottom-0 py-3">Timestamp (Date & Time)</th>
+                </tr>
+            </thead>
+            
+            <tbody id="skeletonBody">
+                {% for i in "12345" %}
+                <tr class="skeleton-row">
+                    <td>
+                        <div class="d-flex align-items-center gap-2">
+                            <div class="skeleton-element rounded-circle" style="width: 16px; height: 16px;"></div>
+                            <div class="skeleton-element rounded" style="width: 140px; height: 16px;"></div>
+                        </div>
+                    </td>
+                    <td><div class="skeleton-element rounded" style="width: 90px; height: 20px;"></div></td>
+                    <td><div class="skeleton-element rounded" style="width: 180px; height: 16px;"></div></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+
+            <tbody id="actualLogBody" class="d-none">
+                {% for log in records %}
+                    <tr class="log-data-row" data-date="{{ log.create_time|localtime|date:'Y-m-d' }}">
+                        <td class="fw-medium text-dark target-name">
+                            <i class="bi bi-person-badge text-muted me-2"></i>{{ log.person_name }}
+                        </td>
+                        <td>
+                            <span class="text-secondary small font-monospace bg-light px-2 py-1 rounded target-id" style="border: 1px solid var(--border);">
+                                {{ log.person_sn }}
+                            </span>
+                        </td>
+                        <td class="text-muted target-timestamp">
+                            <i class="bi bi-clock small me-1"></i>{{ log.create_time|localtime|date:"M d, Y — h:i A" }}
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr id="emptyRow">
+                        <td colspan="3" class="text-center py-5 text-muted">
+                            <i class="bi bi-terminal display-6 mb-2 d-block text-secondary"></i>
+                            No tracking logs found matching criteria targets.
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<style>
+    .skeleton-element {
+        background: linear-gradient(90deg, #f2f2f2 25%, #e6e6e6 50%, #f2f2f2 75%);
+        background-size: 200% 100%;
+        animation: shimmer LoadingMotion 1.4s infinite linear;
+    }
+
+    .skeleton-row td {
+        padding: 16px 12px;
+        border-bottom: 1px solid #f8f9fa;
+    }
+
+    @keyframes LoadingMotion {
+        0% { background-position: 200% 0; }
+        100% { background-position: -200% 0; }
+    }
+</style>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        const skeletonBody = document.getElementById('skeletonBody');
+        const actualLogBody = document.getElementById('actualLogBody');
+        const searchInput = document.getElementById('logSearchInput');
+        const dateFilterInput = document.getElementById('logDateFilterInput');
+        const searchIcon = document.getElementById('searchIcon');
+        const searchSpinner = document.getElementById('searchSpinner');
+        const rows = document.querySelectorAll('.log-data-row');
+        
+        const syncLogsBtn = document.getElementById('syncLogsBtn');
+        const syncIcon = document.getElementById('syncIcon');
+        const syncSpinner = document.getElementById('syncSpinner');
+        const syncText = document.getElementById('syncText');
+        
+        let emptyFeedbackRow = document.getElementById('emptyRow');
+
+        // 1. PIPELINE TIMEOUT OVERRIDE FOR INITIAL SKELETON
+        setTimeout(function() {
+            skeletonBody.classList.add('d-none');
+            actualLogBody.classList.remove('d-none');
+            searchInput.removeAttribute('disabled');
+            searchInput.focus();
+        }, 1200);
+
+        // 2. MAIN UNIFIED FILTERING LOGIC MATCH ENGINE
+        function filterLogs() {
+            const queryValue = searchInput.value.toLowerCase().trim();
+            const selectedDate = dateFilterInput.value; // Format: YYYY-MM-DD
+            let visibleRowsCount = 0;
+
+            // Search Icon/Spinner State Switch
+            if (queryValue.length > 0) {
+                searchIcon.classList.add('d-none');
+                searchSpinner.classList.remove('d-none');
+            } else {
+                searchIcon.classList.remove('d-none');
+                searchSpinner.classList.add('d-none');
+            }
+
+            rows.forEach(row => {
+                const name = row.querySelector('.target-name').textContent.toLowerCase();
+                const idNum = row.querySelector('.target-id').textContent.toLowerCase();
+                const rowDate = row.getAttribute('data-date');
+
+                // Evaluate Match Flags
+                const matchesSearch = name.includes(queryValue) || idNum.includes(queryValue);
+                const matchesDate = !selectedDate || (rowDate === selectedDate);
+
+                if (matchesSearch && matchesDate) {
+                    row.style.setProperty('display', '', 'important');
+                    visibleRowsCount++;
+                } else {
+                    row.style.setProperty('display', 'none', 'important');
+                }
+            });
+
+            // Handle Dynamic Empty Row Injection
+            if (visibleRowsCount === 0 && rows.length > 0) {
+                if (!emptyFeedbackRow) {
+                    emptyFeedbackRow = document.createElement('tr');
+                    emptyFeedbackRow.id = "emptyRow";
+                    emptyFeedbackRow.innerHTML = `
+                        <td colspan="3" class="text-center py-5 text-muted">
+                            <i class="bi bi-exclamation-circle d-block display-6 mb-2 text-secondary"></i>
+                            No logs match your filtering criteria.
+                        </td>`;
+                    actualLogBody.appendChild(emptyFeedbackRow);
+                } else {
+                    emptyFeedbackRow.style.display = '';
+                }
+            } else if (emptyFeedbackRow) {
+                emptyFeedbackRow.style.display = 'none';
+            }
+        }
+
+        // Live Event Handling Listeners
+        searchInput.addEventListener('input', filterLogs);
+        dateFilterInput.addEventListener('change', filterLogs);
+
+        // 3. BACKGROUND LOGS SYNCHRONIZATION TRANSACTION TRIGGER
+        syncLogsBtn.addEventListener('click', function() {
+            syncLogsBtn.disabled = true;
+            syncIcon.classList.add('d-none');
+            syncSpinner.classList.remove('d-none');
+            syncText.textContent = "Syncing...";
+
+            setTimeout(function() {
+                syncLogsBtn.disabled = false;
+                syncSpinner.classList.add('d-none');
+                syncIcon.classList.remove('d-none');
+                syncText.textContent = "Sync Logs";
+                window.location.reload();
+            }, 1500);
+        });
+    });
+</script>
+{% endblock %}

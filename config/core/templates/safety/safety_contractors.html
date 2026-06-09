@@ -1,0 +1,144 @@
+{% extends "assets/safety_base.html" %}
+
+{% block title %}Safety Hub — Contractor Database{% endblock %}
+
+{% block content %}
+<div class="dashboard-animate-fade">
+    
+    <div class="d-flex align-items-center justify-content-between gap-3 mb-4 pb-2">
+        <div>
+            <h2 class="fw-bold tracking-tight text-dark mb-1" style="font-size: 24px; letter-spacing: -0.02em;">Contractor Database</h2>
+            <p class="text-muted small mb-0" style="font-size: 14px;">Monitor operational profiles and license validity trackings</p>
+        </div>
+
+        <a href="{% url 'add_contractor' %}" class="btn btn-dark btn-sm px-3 py-2 d-flex align-items-center gap-2" style="border-radius: 8px; text-decoration: none; font-size: 13px; font-weight: 500;">
+            <i class="bi bi-person-plus"></i> Add Contractor
+        </a>
+    </div>
+
+    <div class="panel shadow-sm p-0 overflow-hidden">
+        <div class="px-4 py-3 border-bottom d-flex align-items-center justify-content-between" style="background-color: #fafafa; border-color: var(--border) !important;">
+            <div class="d-flex align-items-center gap-2">
+                <i class="bi bi-shield-shaded text-secondary" style="font-size: 16px;"></i>
+                <h5 class="fw-bold m-0 text-dark" style="font-size: 14px; letter-spacing: -0.01em;">Active Authorized Profiles Ledger</h5>
+            </div>
+            <span class="badge-soft badge-soft-secondary font-monospace" style="font-size: 11px;">Verified Base</span>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table align-middle mb-0" id="contractorTable">
+                <thead>
+                    <tr class="text-secondary border-bottom" style="font-size: 12px; background-color: #fcfcfc; font-weight: 600; border-color: var(--border) !important;">
+                        <th class="py-3 ps-4 text-uppercase tracking-wider">Contractor Name</th>
+                        <th class="py-3 text-uppercase tracking-wider">ID Number</th>
+                        <th class="py-3 text-uppercase tracking-wider">License Expiry Date</th>
+                        <th class="py-3 pe-4 text-uppercase tracking-wider text-end" style="width: 180px;">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for c in contractors %}
+                        <tr class="interface-row-transition">
+                            <td class="fw-semibold text-dark ps-4 py-3" style="font-size: 14px;">
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="bg-light border text-muted rounded-circle d-flex align-items-center justify-content-center" style="width: 28px; height: 28px; border-color: var(--border) !important;">
+                                        <i class="bi bi-briefcase" style="font-size: 13px;"></i>
+                                    </div>
+                                    <span>{{ c.name }}</span>
+                                </div>
+                            </td>
+                            
+                            <td class="py-3">
+                                <span class="font-monospace text-secondary bg-light border px-2 py-1 rounded shadow-sm" style="font-size: 12px; font-weight: 500; border-color: var(--border) !important;">
+                                    {{ c.sn }}
+                                </span>
+                            </td>
+                            
+                            <td class="expiry-cell py-3" data-expiry="{{ c.expiry_date|date:'Y-m-d' }}">
+                                <span class="date-text text-muted font-monospace" style="font-size: 13px;">
+                                    <i class="bi bi-calendar3 me-1.5" style="font-size: 12px;"></i>{{ c.expiry_date|date:"M d, Y" }}
+                                </span>
+                            </td>
+                            
+                            <td class="pe-4 py-3 text-end">
+                                <div class="d-inline-flex gap-2 justify-content-end">
+                                    <a href="{% url 'safety_contractors_view' c.id %}" class="btn btn-sm btn-white bg-white border px-2.5 py-1.5 hover-bg-light shadow-sm" style="border-radius: 6px; text-decoration: none; font-size: 13px; font-weight: 500; border-color: var(--border) !important;">
+                                        <i class="bi bi-eye text-secondary me-1"></i> View
+                                    </a>
+                                    <a href="{% url 'update_contractor' c.id %}" class="btn btn-sm btn-white bg-white border px-2.5 py-1.5 hover-bg-light shadow-sm" style="border-radius: 6px; text-decoration: none; font-size: 13px; font-weight: 500; border-color: var(--border) !important;">
+                                        <i class="bi bi-pencil text-secondary me-1"></i> Update
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="4" class="text-center py-5 text-muted">
+                                <div class="py-3">
+                                    <i class="bi bi-people display-6 mb-3 d-block text-secondary opacity-50"></i>
+                                    <h6 class="fw-semibold text-dark mb-1">No Contractors Documented</h6>
+                                    <p class="small text-muted mb-0">No active operational files are saved into this deployment node.</p>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<style>
+    @keyframes pageTemplateFadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes targetNearExpiryPulse { 
+        0% { opacity: 0.9; transform: scale(1); } 
+        50% { opacity: 1; transform: scale(1.015); } 
+        100% { opacity: 0.9; transform: scale(1); } 
+    }
+
+    .dashboard-animate-fade { animation: pageTemplateFadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1); }
+    .interface-row-transition { transition: background-color 0.15s ease; }
+    .interface-row-transition:hover { background-color: #fafbfc; }
+    .table > :not(caption) > * > * { border-bottom: 1px solid var(--border) !important; }
+    
+    .btn-white:hover { background-color: #f8f9fa !important; color: #212529 !important; }
+</style>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        const targetDateCells = document.querySelectorAll(".expiry-cell");
+        const modernTimelineBaseline = new Date(); 
+
+        targetDateCells.forEach(cell => {
+            const ISOStringValue = cell.getAttribute("data-expiry");
+            if (!ISOStringValue) return;
+
+            const expiryDateTimeInstance = new Date(ISOStringValue);
+            
+            const sixMonthsInMilliseconds = 6 * 30.44 * 24 * 60 * 60 * 1000;
+            const operationalTimeDeficit = expiryDateTimeInstance - modernTimelineBaseline;
+
+            if (operationalTimeDeficit <= 0) {
+                // Rendered Red Critical State Tag Layouts
+                const criticalIndicator = document.createElement("span");
+                criticalIndicator.className = "badge-soft badge-soft-secondary ms-2 text-danger border-danger-subtle bg-danger-subtle";
+                criticalIndicator.style.cssText = "font-size: 11px; padding: 3px 8px; font-weight: 500;";
+                criticalIndicator.innerHTML = '<i class="bi bi-x-circle-fill me-1"></i>Expired';
+                cell.appendChild(criticalIndicator);
+            } else if (operationalTimeDeficit <= sixMonthsInMilliseconds) {
+                // Rendered Amber Pulse Caution Warn State Layouts
+                const warningIndicator = document.createElement("span");
+                warningIndicator.className = "badge-soft badge-soft-warning ms-2";
+                warningIndicator.style.cssText = "font-size: 11px; padding: 3px 8px; animation: targetNearExpiryPulse 2s infinite ease-in-out; font-weight: 500;";
+                warningIndicator.innerHTML = '<i class="bi bi-exclamation-triangle-fill me-1"></i>Near Expiry';
+                cell.appendChild(warningIndicator);
+                
+                const trackingLabelText = cell.querySelector(".date-text");
+                if (trackingLabelText) {
+                    trackingLabelText.classList.replace("text-muted", "text-dark");
+                    trackingLabelText.classList.add("fw-semibold");
+                }
+            }
+        });
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,287 @@
+{% extends "assets/admin_base.html" %}
+
+{% block content %}
+<div class="topbar">
+    <div>
+        <div class="title">
+            {% if contractor %}Modify Contractor Profile{% else %}Register New Contractor{% endif %}
+        </div>
+        <div class="subtitle">Enter credential profiles and capture biometric authentication profiles</div>
+    </div>
+
+    <a href="#" class="btn btn-outline-secondary btn-sm px-3 py-2 d-flex align-items-center gap-2" style="border-radius: 8px; text-decoration: none; font-size: 13px;">
+        <i class="bi bi-arrow-left"></i> Cancel Registration
+    </a>
+</div>
+
+<div class="row g-4">
+    <div class="col-12 col-lg-5">
+        <div class="panel mt-0 h-100 shadow-sm">
+            <h5 class="fw-bold mb-4" style="font-size: 15px;"><i class="bi bi-card-heading me-2"></i>Profile Details</h5>
+            
+            <form method="POST" id="contractorForm" autocomplete="off">
+                {% csrf_token %}
+                
+                <div class="mb-3">
+                    <label for="id_name" class="form-label text-muted small fw-bold text-uppercase" style="font-size: 11px;">Contractor Full Name</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light border-end-0 text-muted" style="border-radius: 8px 0 0 8px;"><i class="bi bi-person"></i></span>
+                        <input type="text" id="id_name" name="name" value="{{ contractor.name|default:'' }}" class="form-control border-start-0 ps-1" placeholder="John Doe" required style="border-radius: 0 8px 8px 0; font-size: 14px;">
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="id_number" class="form-label text-muted small fw-bold text-uppercase" style="font-size: 11px;">Government / License ID Number</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light border-end-0 text-muted" style="border-radius: 8px 0 0 8px;"><i class="bi bi-vignette"></i></span>
+                        <input type="text" id="id_number" name="sn" value="{{ contractor.sn|default:'' }}" class="form-control border-start-0 ps-1 font-monospace" placeholder="LIC-998231-X" required style="border-radius: 0 8px 8px 0; font-size: 14px;">
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label for="id_expiry_date" class="form-label text-muted small fw-bold text-uppercase" style="font-size: 11px;">License Expiry Date</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light border-end-0 text-muted" style="border-radius: 8px 0 0 8px;"><i class="bi bi-calendar-event"></i></span>
+                        <input type="date" id="id_expiry_date" name="expiry_date" value="{{ contractor.expiry_date|date:'Y-m-d' }}" class="form-control border-start-0 ps-1 text-secondary" required style="border-radius: 0 8px 8px 0; font-size: 14px;">
+                    </div>
+                    <div id="expiryFeedback" class="mt-2 small d-none"></div>
+                </div>
+
+                <input type="hidden" id="face_image_payload" name="image">
+
+                <div class="border-top pt-3 mt-4">
+                    <button type="submit" id="submitBtn" class="btn btn-dark w-100 py-2 fw-medium d-flex align-items-center justify-content-center gap-2" style="border-radius: 8px; font-size: 14px;" disabled>
+                        <span id="btnIcon" class="d-inline-block"><i class="bi bi-cloud-upload"></i></span>
+                        <span id="btnSpinner" class="spinner-border spinner-border-sm d-none" role="status" aria-hidden="true"></span>
+                        <span id="btnText">Save Contractor Profile</span>
+                    </button>
+                    <small class="text-muted d-block text-center mt-2" id="formHint">
+                        {% if contractor %}
+                            Verifying profile parameters...
+                        {% else %}
+                            Please select a valid expiry date and capture a clear portrait to submit.
+                        {% endif %}
+                    </small>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-12 col-lg-7">
+        <div class="panel mt-0 h-100 text-center d-flex flex-column justify-content-between shadow-sm">
+            <div>
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold m-0" style="font-size: 15px;"><i class="bi bi-camera-video me-2"></i>Biometric Verification</h5>
+                    <span id="validationBadge" class="badge-soft badge-soft-secondary"><i class="bi bi-circle me-1"></i>Camera Offline</span>
+                </div>
+                
+                <div class="position-relative mx-auto bg-dark overflow-hidden shadow-inner" style="width: 100%; max-width: 440px; aspect-ratio: 4/3; border-radius: 12px; border: 1px solid var(--border);">
+                    <video id="videoFeed" autoplay playsinline muted class="w-100 h-100 object-fit-cover"></video>
+                    
+                    <svg class="position-absolute top-0 start-0 w-100 h-100 pointer-events-none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M 0,0 L 440,0 L 440,330 L 0,330 Z M 220,75 C 160,75 125,120 125,180 C 125,245 160,265 220,265 C 280,265 315,245 315,180 C 315,120 280,75 220,75 Z" 
+                              fill="rgba(17, 24, 39, 0.65)" fill-rule="evenodd"/>
+                        <ellipse cx="50%" cy="51%" rx="21%" ry="29%" fill="none" stroke="#ffffff" stroke-width="2" stroke-dasharray="6 4" id="targetGuideBorder"/>
+                    </svg>
+
+                    <canvas id="bufferCanvas" width="400" height="300" class="d-none"></canvas>
+                </div>
+            </div>
+
+            <div class="mt-3">
+                <button type="button" id="captureBtn" class="btn btn-light border px-4 py-2 fw-medium d-inline-flex align-items-center gap-2" style="border-radius: 8px; font-size: 14px;">
+                    <i class="bi bi-camera"></i> {% if contractor %}Recapture Face (Optional){% else %}Capture and Verify Face{% endif %}
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        const video = document.getElementById('videoFeed');
+        const canvas = document.getElementById('bufferCanvas');
+        const captureBtn = document.getElementById('captureBtn');
+        const submitBtn = document.getElementById('submitBtn');
+        const formHint = document.getElementById('formHint');
+        const validationBadge = document.getElementById('validationBadge');
+        const targetGuideBorder = document.getElementById('targetGuideBorder');
+        const payloadInput = document.getElementById('face_image_payload');
+        const expiryInput = document.getElementById('id_expiry_date');
+        const expiryFeedback = document.getElementById('expiryFeedback');
+        const contractorForm = document.getElementById('contractorForm');
+
+        // Spinner/Button State Selectors
+        const btnIcon = document.getElementById('btnIcon');
+        const btnSpinner = document.getElementById('btnSpinner');
+        const btnText = document.getElementById('btnText');
+
+        const isUpdateMode = {% if contractor %}true{% else %}false{% endif %};
+
+        let isDateValid = false;
+        let isFaceValid = isUpdateMode; 
+
+        // 1. DATE VALIDATION RULE (6 MONTHS BLOCKER)
+        function checkExpiryValidity() {
+            const selectedDateValue = expiryInput.value;
+            if (!selectedDateValue) {
+                isDateValid = false;
+                return;
+            }
+
+            const today = new Date();
+            const expiryDate = new Date(selectedDateValue);
+            
+            const sixMonthsInMs = 6 * 30.44 * 24 * 60 * 60 * 1000;
+            const timeDifference = expiryDate - today;
+
+            expiryFeedback.classList.remove('d-none');
+
+            if (timeDifference < sixMonthsInMs) {
+                isDateValid = false;
+                expiryFeedback.className = "mt-2 small text-danger fw-medium animate-shake";
+                expiryFeedback.innerHTML = '<i class="bi bi-x-circle-fill me-1"></i> Registration Denied: License expires in less than 6 months.';
+                
+                captureBtn.disabled = true;
+                submitBtn.disabled = true;
+                targetGuideBorder.setAttribute("stroke", "#dc3545");
+                validationBadge.className = "badge-soft text-danger bg-danger-subtle border-danger-subtle";
+                validationBadge.innerHTML = '<i class="bi bi-exclamation-octagon-fill me-1"></i> System Locked (Invalid Date)';
+                formHint.textContent = "You cannot save a contractor with a license expiring within 6 months.";
+                formHint.className = "text-danger d-block text-center mt-2 small";
+            } else {
+                isDateValid = true;
+                expiryFeedback.className = "mt-2 small text-success fw-medium";
+                expiryFeedback.innerHTML = '<i class="bi bi-check-circle-fill me-1"></i> Expiry date cleared.';
+                captureBtn.disabled = false;
+                
+                if (isUpdateMode) {
+                    targetGuideBorder.setAttribute("stroke", "#6c757d");
+                    validationBadge.className = "badge-soft badge-soft-success";
+                    validationBadge.innerHTML = '<i class="bi bi-shield-check me-1"></i> Existing Biometrics Loaded';
+                }
+                
+                updateFormState();
+            }
+        }
+
+        expiryInput.addEventListener('change', checkExpiryValidity);
+
+        // 2. Access WebRTC Camera Stream
+        navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480, facingMode: "user" } })
+            .then(stream => {
+                video.srcObject = stream;
+                checkExpiryValidity();
+                if (isDateValid && !isUpdateMode) {
+                    validationBadge.className = "badge-soft badge-soft-warning";
+                    validationBadge.innerHTML = '<i class="bi bi-record-circle-fill me-1 text-danger"></i> Live Feed Ready';
+                }
+            })
+            .catch(err => {
+                console.error("Camera access failure:", err);
+                validationBadge.className = "badge-soft text-danger bg-danger-subtle border-danger-subtle";
+                validationBadge.innerHTML = '<i class="bi bi-slash-circle me-1"></i> Access Denied';
+                checkExpiryValidity();
+            });
+
+        // 3. Laplacian Variance Sharpness Validation
+        function analyzeBlurVariance(ctx, w, h) {
+            const imgData = ctx.getImageData(0, 0, w, h);
+            const data = imgData.data;
+            const greyData = new Int32Array(w * h);
+            
+            for (let i = 0; i < data.length; i += 4) {
+                greyData[i / 4] = (data[i] * 0.299 + data[i + 1] * 0.587 + data[i + 2] * 0.114);
+            }
+
+            let varianceSum = 0;
+            let pixelCount = 0;
+            const laplacianKernel = [0, 1, 0, 1, -4, 1, 0, 1, 0];
+
+            for (let y = 1; y < h - 1; y += 2) {
+                for (let x = 1; x < w - 1; x += 2) {
+                    let lapValue = 0;
+                    let kIdx = 0;
+                    for (let ky = -1; ky <= 1; ky++) {
+                        for (let kx = -1; kx <= 1; kx++) {
+                            lapValue += greyData[(y + ky) * w + (x + kx)] * laplacianKernel[kIdx++];
+                        }
+                    }
+                    varianceSum += (lapValue * lapValue);
+                    pixelCount++;
+                }
+            }
+            return varianceSum / pixelCount;
+        }
+
+        captureBtn.addEventListener('click', function() {
+            if (!isDateValid) return;
+
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+            const focusScore = analyzeBlurVariance(ctx, canvas.width, canvas.height);
+            const BLUR_THRESHOLD = 12.0;
+
+            if (focusScore < BLUR_THRESHOLD) {
+                isFaceValid = false;
+                validationBadge.className = "badge-soft text-danger bg-danger-subtle border-danger-subtle animate-shake";
+                validationBadge.innerHTML = '<i class="bi bi-shield-x me-1"></i> Image Blurry - Recapture';
+                targetGuideBorder.setAttribute("stroke", "#dc3545");
+                formHint.textContent = "Validation failed: Image clarity does not meet standard biometric profiles.";
+                formHint.className = "text-danger d-block text-center mt-2 small";
+            } else {
+                isFaceValid = true;
+                validationBadge.className = "badge-soft badge-soft-success";
+                validationBadge.innerHTML = '<i class="bi bi-shield-check me-1"></i> New Image Verified';
+                targetGuideBorder.setAttribute("stroke", "#198754");
+
+                const dataURL = canvas.toDataURL('image/jpeg', 0.9);
+                payloadInput.value = dataURL;
+            }
+            updateFormState();
+        });
+
+        // 4. Global State Sync
+        function updateFormState() {
+            if (isDateValid && isFaceValid) {
+                submitBtn.disabled = false;
+                formHint.textContent = isUpdateMode 
+                    ? "Profile parameters valid. Ready to update contractor files."
+                    : "Profile verification validated. You may complete registration safely.";
+                formHint.className = "text-success d-block text-center mt-2 small";
+            } else {
+                submitBtn.disabled = true;
+                if (isDateValid && !isFaceValid) {
+                    formHint.textContent = "Please capture a clear face snapshot to complete registration.";
+                    formHint.className = "text-muted d-block text-center mt-2 small";
+                }
+            }
+        }
+
+        // 5. FORM SUBMISSION LOADING HANDLER
+        contractorForm.addEventListener('submit', function() {
+            // Swap icons and display the native Bootstrap inline loader
+            btnIcon.classList.add('d-none');
+            btnSpinner.classList.remove('d-none');
+            
+            // Alter visual messaging and disable elements to protect database writes
+            btnText.textContent = "Processing & Saving...";
+            submitBtn.disabled = true;
+            captureBtn.disabled = true;
+            expiryInput.readOnly = true;
+        });
+    });
+</script>
+
+<style>
+    .animate-shake {
+        animation: shake 0.35s ease-in-out;
+    }
+    @keyframes shake {
+        0%, 100% { transform: translateX(0); }
+        25% { transform: translateX(-4px); }
+        75% { transform: translateX(4px); }
+    }
+</style>
+{% endblock %}

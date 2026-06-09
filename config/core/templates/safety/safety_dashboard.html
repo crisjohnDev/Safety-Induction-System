@@ -1,0 +1,425 @@
+{% extends "assets/safety_base.html" %}
+{% load tz %}
+
+{% block title %}Safety Hub — Live Attendance Logs{% endblock %}
+
+{% block content %}
+<div class="dashboard-animate-fade">
+
+    <div class="d-flex align-items-center justify-content-between gap-3 mb-4 pb-2">
+        <div>
+            <h3 class="fw-bold tracking-tight text-dark mb-1" style="font-size: 20px; letter-spacing: -0.02em;">Attendance Log Ledger</h3>
+            <p class="text-muted small mb-0" style="font-size: 13px;">Filter live system telemetry streams by specific chronological verification dates.</p>
+        </div>
+        
+        <div class="d-flex align-items-center gap-2">
+            <div class="input-group bg-white border rounded-3 overflow-hidden shadow-sm" style="width: 240px; border-color: var(--border) !important;">
+                <span class="input-group-text bg-white border-0 text-muted pe-1">
+                    <i class="bi bi-calendar3" style="font-size: 14px;"></i>
+                </span>
+                <input 
+                    type="date" 
+                    id="dashboardLogDateFilter" 
+                    class="form-control border-0 bg-white ps-2 shadow-none" 
+                    style="font-size: 13px; height: 38px; cursor: pointer;"
+                    disabled>
+            </div>
+            
+            <button id="clearDateFilterBtn" class="btn btn-light border shadow-sm px-3 d-none hover-bg-light" style="border-color: var(--border) !important; border-radius: 8px; font-size: 13px; height: 38px; font-weight: 500;">
+                Reset
+            </button>
+        </div>
+    </div>
+
+    <div class="panel shadow-sm p-0 overflow-hidden bg-white border rounded-3 mb-4" style="border-color: var(--border) !important;">
+        <div class="px-4 pt-3 pb-0 border-bottom bg-light-subtle d-flex flex-column gap-2" style="border-color: var(--border) !important;">
+            <div class="d-flex align-items-center gap-2">
+                <i class="bi bi-patch-exclamation text-secondary" style="font-size: 16px;"></i>
+                <h5 class="fw-bold m-0 text-dark" style="font-size: 14px; letter-spacing: -0.01em;">Contractor License Compliance Matrix</h5>
+            </div>
+            
+            <ul class="nav nav-tabs border-0" id="complianceTabs" role="tablist" style="font-size: 13px;">
+                <li class="nav-tab-item" role="presentation">
+                    <button class="nav-link active fw-medium px-3 py-2 border-0 position-relative text-dark" id="near-expiry-tab" data-bs-toggle="tab" data-bs-target="#near-expiry" type="button" role="tab" aria-controls="near-expiry" aria-selected="true">
+                        Expiring Soon 
+                        <span class="badge rounded-pill bg-warning text-dark ms-1 fw-bold">{{ near_expiry_contractors|length }}</span>
+                    </button>
+                </li>
+                <li class="nav-tab-item" role="presentation">
+                    <button class="nav-link fw-medium px-3 py-2 border-0 position-relative text-secondary" id="expired-tab" data-bs-toggle="tab" data-bs-target="#expired" type="button" role="tab" aria-controls="expired" aria-selected="false">
+                        Already Expired
+                        <span class="badge rounded-pill bg-danger text-white ms-1 fw-bold">{{ expired_contractors|length }}</span>
+                    </button>
+                </li>
+            </ul>
+        </div>
+
+        <div class="tab-content" id="complianceTabsContent">
+            
+            <div class="tab-pane fade show active" id="near-expiry" role="tabpanel" aria-labelledby="near-expiry-tab">
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead>
+                            <tr class="text-secondary border-bottom" style="font-size: 12px; background-color: #fcfcfc; font-weight: 600; border-color: var(--border) !important;">
+                                <th class="py-2.5 ps-4 text-uppercase tracking-wider">Contractor Name</th>
+                                <th class="py-2.5 text-uppercase tracking-wider">Designated ID Code</th>
+                                <th class="py-2.5 text-uppercase tracking-wider">License Expiration Date</th>
+                                <th class="py-2.5 pe-4 text-uppercase tracking-wider text-end">Risk Factor</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for c in near_expiry_contractors %}
+                            <tr class="interface-row-transition">
+                                <td class="fw-semibold text-dark ps-4 py-2.5" style="font-size: 13.5px;">{{ c.name }}</td>
+                                <td class="py-2.5 font-monospace text-secondary small">#{{ c.id }}</td>
+                                <td class="py-2.5 text-dark font-monospace small fw-medium text-warning-emphasis">
+                                    <i class="bi bi-calendar-event me-1 text-warning"></i>{{ c.expiry_date|date:"Y-m-d" }}
+                                </td>
+                                <td class="pe-4 py-2.5 text-end">
+                                    <span class="badge bg-warning-subtle text-warning border border-warning-subtle small fw-semibold" style="font-size: 11px; padding: 3px 8px; border-radius: 4px;">Expiring Soon</span>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="4" class="text-center py-4 text-muted small">No contractor licenses expiring within the next 30 days.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="tab-pane fade" id="expired" role="tabpanel" aria-labelledby="expired-tab">
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead>
+                            <tr class="text-secondary border-bottom" style="font-size: 12px; background-color: #fcfcfc; font-weight: 600; border-color: var(--border) !important;">
+                                <th class="py-2.5 ps-4 text-uppercase tracking-wider">Contractor Name</th>
+                                <th class="py-2.5 text-uppercase tracking-wider">Designated ID Code</th>
+                                <th class="py-2.5 text-uppercase tracking-wider">Breach Date Elapsed</th>
+                                <th class="py-2.5 pe-4 text-uppercase tracking-wider text-end">Risk Factor</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for c in expired_contractors %}
+                            <tr class="interface-row-transition bg-danger-subtle bg-opacity-10">
+                                <td class="fw-semibold text-dark ps-4 py-2.5" style="font-size: 13.5px;">{{ c.name }}</td>
+                                <td class="py-2.5 font-monospace text-secondary small">#{{ c.id }}</td>
+                                <td class="py-2.5 text-danger font-monospace small fw-bold">
+                                    <i class="bi bi-calendar-x me-1"></i>{{ c.expiry_date|date:"Y-m-d" }}
+                                </td>
+                                <td class="pe-4 py-2.5 text-end">
+                                    <span class="badge bg-danger text-white small fw-bold" style="font-size: 11px; padding: 3px 8px; border-radius: 4px;">Access Revoked</span>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="4" class="text-center py-4 text-muted small">All operational crew compliance records match deployment security clearance thresholds.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="panel shadow-sm p-0 overflow-hidden bg-white border rounded-3" style="border-color: var(--border) !important;">
+        <div class="px-4 py-3 border-bottom d-flex align-items-center justify-content-between" style="background-color: #fafafa; border-color: var(--border) !important;">
+            <div class="d-flex align-items-center gap-2">
+                <span class="d-inline-block bg-success rounded-circle animate-pulse-indicator" style="width: 8px; height: 8px;"></span>
+                <h5 class="fw-bold m-0 text-dark" style="font-size: 14px; letter-spacing: -0.01em;">Biometric Authentication Stream</h5>
+            </div>
+            <span class="badge-soft badge-soft-secondary font-monospace" style="font-size: 11px;">Live Stream</span>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table align-middle mb-0" id="attendanceLogsTable">
+                <thead>
+                    <tr class="text-secondary border-bottom" style="font-size: 12px; background-color: #fcfcfc; font-weight: 600; border-color: var(--border) !important;">
+                        <th class="py-3 ps-4 text-uppercase tracking-wider" style="width: 90px;">Image</th>
+                        <th class="py-3 text-uppercase tracking-wider">Contractor Name</th>
+                        <th class="py-3 text-uppercase tracking-wider">ID Number</th>
+                        <th class="py-3 pe-4 text-uppercase tracking-wider text-end">Verification Timestamp</th>
+                    </tr>
+                </thead>
+                
+                <tbody id="terminalSkeletonBody">
+                    {% for i in "1234" %}
+                    <tr class="skeleton-row-height">
+                        <td class="ps-4"><div class="skeleton-mask-shimmer rounded-3" style="width: 44px; height: 44px;"></div></td>
+                        <td><div class="skeleton-mask-shimmer rounded" style="width: 170px; height: 16px;"></div></td>
+                        <td><div class="skeleton-mask-shimmer rounded" style="width: 100px; height: 20px;"></div></td>
+                        <td class="pe-4"><div class="skeleton-mask-shimmer rounded ms-auto" style="width: 150px; height: 16px;"></div></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+
+                <tbody id="terminalActualBody" class="d-none">
+                    {% for log in records %}
+                        <tr class="attendance-log-data-row interface-row-transition" data-log-date="{{ log.create_time|localtime|date:'Y-m-d' }}">
+                            <td class="ps-4 py-3">
+                                <div class="position-relative overflow-hidden bg-light border d-flex align-items-center justify-content-center biometric-image-hover-wrapper shadow-sm" 
+                                     style="width: 44px; height: 44px; border-radius: 8px; border-color: var(--border) !important;">
+                                    {% if log.person_image %}
+                                        <img src="{% if 'data:image' in log.person_image %}{{ log.person_image }}{% else %}{{ log.person_image.url }}{% endif %}" 
+                                             alt="{{ log.person_name }}" 
+                                             class="w-100 h-100 object-fit-cover data-biometric-thumb"
+                                             onclick="openBiometricInspectorModal('{{ log.person_name }}', this.src)">
+                                        <div class="biometric-hover-overlay"><i class="bi bi-zoom-in text-white small"></i></div>
+                                    {% else %}
+                                        <i class="bi bi-person text-muted fs-5"></i>
+                                    {% endif %}
+                                </div>
+                            </td>
+                            
+                            <td class="py-3">
+                                <div class="fw-semibold text-dark target-query-name" style="font-size: 14px;">{{ log.person_name }}</div>
+                            </td>
+                            
+                            <td class="py-3">
+                                <span class="font-monospace text-secondary bg-light border px-2 py-1 rounded target-query-sn" style="font-size: 12px; font-weight: 500; border-color: var(--border) !important;">
+                                    {{ log.person_sn }}
+                                </span>
+                            </td>
+                            
+                            <td class="py-3 pe-4 text-end">
+                                <div class="d-inline-flex flex-column text-end">
+                                    <span class="text-dark fw-semibold" style="font-size: 13px;">{{ log.create_time|localtime|date:"h:i:A" }}</span>
+                                    <span class="text-muted font-monospace" style="font-size: 11px; margin-top: 2px;">{{ log.create_time|localtime|date:"M d, Y" }}</span>
+                                </div>
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr id="emptyTerminalRow">
+                            <td colspan="4" class="text-center py-5 text-muted">
+                                <div class="py-3">
+                                    <i class="bi bi-folder-x display-6 mb-3 d-block text-secondary opacity-50"></i>
+                                    <h6 class="fw-semibold text-dark mb-1">No Active Telemetry Tracks</h6>
+                                    <p class="small text-muted mb-0">No biometric validation logs recorded inside this framework instance window.</p>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if records.has_other_pages %}
+        <div class="px-4 py-3 border-top d-flex align-items-center justify-content-between d-print-none bg-light" style="border-color: var(--border) !important;">
+            <div class="text-muted small fw-medium" style="font-size: 13px;">
+                Showing rows <span class="text-dark font-monospace fw-bold">{{ records.start_index }}</span> to 
+                <span class="text-dark font-monospace fw-bold">{{ records.end_index }}</span> of 
+                <span class="badge bg-secondary font-monospace ms-1" style="font-size: 11px; font-weight: 500;">{{ records.paginator.count }} Total</span>
+            </div>
+            
+            <nav aria-label="Attendance ledger navigation">
+                <ul class="pagination pagination-sm m-0 gap-1">
+                    {% if records.has_previous %}
+                        <li class="page-item">
+                            <a class="page-link border bg-white text-dark d-flex align-items-center justify-content-center" href="?page={{ records.previous_page_number }}{% if request.GET.date %}&date={{ request.GET.date }}{% endif %}" style="width: 32px; height: 32px; border-radius: 6px; border-color: var(--border) !important;">
+                                <i class="bi bi-chevron-left text-secondary" style="font-size: 11px;"></i>
+                            </a>
+                        </li>
+                    {% else %}
+                        <li class="page-item disabled">
+                            <span class="page-link border bg-light text-muted d-flex align-items-center justify-content-center opacity-50" style="width: 32px; height: 32px; border-radius: 6px; border-color: var(--border) !important;">
+                                <i class="bi bi-chevron-left" style="font-size: 11px;"></i>
+                            </span>
+                        </li>
+                    {% endif %}
+
+                    {% for num in records.paginator.page_range %}
+                        {% if records.number == num %}
+                            <li class="page-item active">
+                                <span class="page-link btn-dark text-white border border-dark d-flex align-items-center justify-content-center fw-bold font-monospace shadow-sm" style="width: 32px; height: 32px; border-radius: 6px; font-size: 13px; background-color: #212529 !important;">
+                                    {{ num }}
+                                </span>
+                            </li>
+                        {% elif num > records.number|add:'-3' and num < records.number|add:'3' %}
+                            <li class="page-item">
+                                <a class="page-link border bg-white text-secondary d-flex align-items-center justify-content-center font-monospace hover-bg-light" href="?page={{ num }}{% if request.GET.date %}&date={{ request.GET.date }}{% endif %}" style="width: 32px; height: 32px; border-radius: 6px; font-size: 13px; border-color: var(--border) !important;">
+                                    {{ num }}
+                                </a>
+                            </li>
+                        {% endif %}
+                    {% endfor %}
+
+                    {% if records.has_next %}
+                        <li class="page-item">
+                            <a class="page-link border bg-white text-dark d-flex align-items-center justify-content-center" href="?page={{ records.next_page_number }}{% if request.GET.date %}&date={{ request.GET.date }}{% endif %}" style="width: 32px; height: 32px; border-radius: 6px; border-color: var(--border) !important;">
+                                <i class="bi bi-chevron-right text-secondary" style="font-size: 11px;"></i>
+                            </a>
+                        </li>
+                    {% else %}
+                        <li class="page-item disabled">
+                            <span class="page-link border bg-light text-muted d-flex align-items-center justify-content-center opacity-50" style="width: 32px; height: 32px; border-radius: 6px; border-color: var(--border) !important;">
+                                <i class="bi bi-chevron-right" style="font-size: 11px;"></i>
+                            </span>
+                        </li>
+                    {% endif %}
+                </ul>
+            </nav>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="modal fade" id="biometricInspectorModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" style="max-width: 380px;">
+        <div class="modal-content shadow-lg border-0" style="border-radius: 16px; overflow: hidden; background: #fff;">
+            <div class="modal-header border-0 pb-0 pt-3 px-3 d-flex justify-content-between align-items-center">
+                <h6 class="modal-title fw-bold text-dark m-0" style="font-size: 14px;" id="inspectModalName">Verification Snapshot</h6>
+                <button type="button" class="btn-close shadow-none bg-light p-2 rounded-circle" data-bs-dismiss="modal" style="font-size: 10px;"></button>
+            </div>
+            <div class="modal-body p-3">
+                <div class="border rounded-3 overflow-hidden bg-dark position-relative shadow-inner" style="aspect-ratio: 1/1; width: 100%; border-color: var(--border) !important;">
+                    <img id="inspectModalImage" src="" alt="Snapshot Full Profile View" class="w-100 h-100 object-fit-cover">
+                </div>
+                <div class="mt-3 bg-light p-3 rounded-3 border d-flex align-items-center gap-2" style="border-color: var(--border) !important;">
+                    <i class="bi bi-shield-fill-check text-success fs-5"></i>
+                    <div style="line-height: 1.2;">
+                        <span class="d-block fw-bold text-dark" style="font-size: 12px;">Security Verification Valid</span>
+                        <span class="text-muted font-monospace" style="font-size: 10px;">Identity database checks cleared successfully.</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    @keyframes pageTemplateFadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes syncPulseActive { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.4; transform: scale(0.9); } }
+    @keyframes telemetryTableShimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+    .dashboard-animate-fade { animation: pageTemplateFadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1); }
+    .animate-pulse-indicator { animation: syncPulseActive 2s infinite ease-in-out; }
+
+    .interface-row-transition { transition: background-color 0.15s ease; }
+    .interface-row-transition:hover { background-color: #fafbfc; }
+    .table > :not(caption) > * > * { border-bottom: 1px solid var(--border) !important; }
+    
+    .biometric-image-hover-wrapper { cursor: pointer; }
+    .biometric-hover-overlay {
+        position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+        background: rgba(17, 20, 22, 0.4);
+        display: flex; align-items: center; justify-content: center;
+        opacity: 0; transition: opacity 0.2s ease;
+    }
+    .biometric-image-hover-wrapper:hover .biometric-hover-overlay { opacity: 1; }
+    .data-biometric-thumb { transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1); }
+    .biometric-image-hover-wrapper:hover .data-biometric-thumb { transform: scale(1.06); }
+
+    /* Nav active border stylings overrides matching modern layout metrics */
+    .nav-tabs .nav-link.active {
+        border-bottom: 2px solid #212529 !important;
+        font-weight: 600 !important;
+    }
+
+    .skeleton-mask-shimmer {
+        background: linear-gradient(90deg, #f2f2f2 25%, #e6e6e6 50%, #f2f2f2 75%);
+        background-size: 200% 100%;
+        animation: telemetryTableShimmer 1.4s infinite linear;
+    }
+    .skeleton-row-height td { padding: 18px 12px; }
+    
+    /* Pagination Interaction States */
+    .page-link:hover { background-color: #f8f9fa !important; color: #000 !important; }
+    .page-item.active .page-link:hover { background-color: #212529 !important; color: #fff !important; }
+</style>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        const skeletonBody = document.getElementById('terminalSkeletonBody');
+        const actualBody = document.getElementById('terminalActualBody');
+        const dateInput = document.getElementById('dashboardLogDateFilter');
+        const clearFilterBtn = document.getElementById('clearDateFilterBtn');
+        const logDataRows = document.querySelectorAll('.attendance-log-data-row');
+        let emptyFeedbackRow = document.getElementById('emptyTerminalRow');
+
+        // 1. DISMISS SKELETON LAYER SHIMMER ON TIMEOUT
+        setTimeout(function() {
+            if(skeletonBody) skeletonBody.classList.add('d-none');
+            if(actualBody) actualBody.classList.remove('d-none');
+            if(dateInput) dateInput.removeAttribute('disabled');
+        }, 650);
+
+        // 2. RUNTIME LIVE CHRONOLOGICAL DATA MATRIX ENGINE
+        if (dateInput) {
+            dateInput.addEventListener('change', function() {
+                const targetDate = this.value; // Formatted directly as: YYYY-MM-DD
+                let matchesFound = 0;
+
+                if (targetDate) {
+                    clearFilterBtn.classList.remove('d-none');
+                } else {
+                    clearFilterBtn.classList.add('d-none');
+                }
+
+                logDataRows.forEach(row => {
+                    const rowDateStamp = row.getAttribute('data-log-date');
+
+                    if (!targetDate || rowDateStamp === targetDate) {
+                        row.style.setProperty('display', '', 'important');
+                        matchesFound++;
+                    } else {
+                        row.style.setProperty('display', 'none', 'important');
+                    }
+                });
+
+                if (matchesFound === 0 && logDataRows.length > 0) {
+                    if (!emptyFeedbackRow) {
+                        emptyFeedbackRow = document.createElement('tr');
+                        emptyFeedbackRow.id = "emptyTerminalRow";
+                        emptyFeedbackRow.innerHTML = `
+                            <td colspan="4" class="text-center py-5 text-muted">
+                                <i class="bi bi-calendar-x d-block display-6 mb-2 text-secondary opacity-50"></i>
+                                <span class="d-block fw-semibold text-dark">No Entries Found</span>
+                                <small class="text-muted">No contractor logs discovered tracking on the selected timeline parameter.</small>
+                            </td>`;
+                        actualBody.appendChild(emptyFeedbackRow);
+                    } else {
+                        emptyFeedbackRow.style.display = '';
+                    }
+                } else if (emptyFeedbackRow) {
+                    emptyFeedbackRow.style.display = 'none';
+                }
+            });
+        }
+
+        // 3. RESET INPUT MATRIX ENGINE PIPELINE
+        if (clearFilterBtn) {
+            clearFilterBtn.addEventListener('click', function() {
+                dateInput.value = '';
+                clearFilterBtn.classList.add('d-none');
+                
+                logDataRows.forEach(row => {
+                    row.style.setProperty('display', '', 'important');
+                });
+                if (emptyFeedbackRow) emptyFeedbackRow.style.display = 'none';
+            });
+        }
+
+        // 4. TAB EVENT REGISTRATION STRATEGY
+        document.querySelectorAll('#complianceTabs button').forEach(button => {
+            button.addEventListener('click', (e) => {
+                document.querySelectorAll('#complianceTabs button').forEach(btn => {
+                    btn.classList.remove('active', 'text-dark');
+                    btn.classList.add('text-secondary');
+                });
+                e.target.classList.add('active', 'text-dark');
+                e.target.classList.remove('text-secondary');
+            });
+        });
+    });
+
+    // 5. IMAGE OVERLAY DIALOG INSPECTOR MODAL CALLER
+    function openBiometricInspectorModal(name, src) {
+        const modalInstance = new bootstrap.Modal(document.getElementById('biometricInspectorModal'));
+        document.getElementById('inspectModalName').textContent = name + " — Identity Profile";
+        document.getElementById('inspectModalImage').src = src;
+        modalInstance.show();
+    }
+</script>
+{% endblock %}

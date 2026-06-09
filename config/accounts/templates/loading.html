@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>System Synchronization Engine</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/dist/css/normalize.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.2/font/bootstrap-icons.min.css" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg-canvas: #f8f9fa;
+            --border-color: #e9ecef;
+            --shimmer-base: #f2f2f2;
+            --shimmer-peak: #e6e6e6;
+        }
+
+        body {
+            background-color: var(--bg-canvas);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            margin: 0;
+        }
+
+        /* 1. STRUCTURAL WRAPPER CONTAINMENT BOX */
+        .loading-viewport-card {
+            background: #ffffff;
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            width: 100%;
+            max-width: 420px;
+            padding: 2.25rem 2rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.04);
+            animation: containerInitialFade 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        /* 2. GEOMETRIC ROTATING RADIAL RING SPINNER ENGINE */
+        .sync-spinner-ring {
+            width: 48px;
+            height: 48px;
+            border: 3.5px solid var(--border-color);
+            border-top-color: #212529;
+            border-radius: 50%;
+            animation: hardwareSpinLoop 0.85s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+            margin: 0 auto 1.5rem auto;
+        }
+
+        /* 3. SHIMMER SKELETON LAYOUT MASK SIMULATOR CSS */
+        .skeleton-mask-node {
+            background: linear-gradient(90deg, var(--shimmer-base) 25%, var(--shimmer-peak) 50%, var(--shimmer-base) 75%);
+            background-size: 200% 100%;
+            animation: blueprintShimmerTimeline 1.5s infinite linear;
+            border-radius: 6px;
+        }
+
+        /* KEYFRAME LIFECYCLE CHRONICLERS */
+        @keyframes containerInitialFade {
+            from { opacity: 0; transform: scale(0.96) translateY(10px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        @keyframes hardwareSpinLoop {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        @keyframes blueprintShimmerTimeline {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+
+        /* Structural utility heights adjustments */
+        .skeleton-text-sm { height: 12px; }
+        .skeleton-text-md { height: 16px; }
+        .skeleton-block-lg { height: 32px; }
+    </style>
+</head>
+<body>
+
+    <div class="loading-viewport-card text-center">
+        
+        <div class="sync-spinner-ring"></div>
+        
+        <div class="mb-4">
+            <h5 class="fw-bold text-dark mb-1.5" style="font-size: 16px; letter-spacing: -0.01em;">Synchronizing Environment</h5>
+            <p class="text-muted small mb-0" id="syncStatusMessage" style="font-size: 13px; line-height: 1.45;">
+                Establishing encrypted framework channels and downloading data registers...
+            </p>
+        </div>
+
+        <hr class="my-3.5 opacity-100" style="color: var(--border-color);">
+
+        <div class="text-start mt-3.5">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+                <div class="d-flex align-items-center gap-2 w-75">
+                    <div class="skeleton-mask-node rounded-circle" style="width: 28px; height: 28px; flex-shrink: 0;"></div>
+                    <div class="w-100 d-flex flex-column gap-1.5">
+                        <div class="skeleton-mask-node skeleton-text-md w-75"></div>
+                        <div class="skeleton-mask-node skeleton-text-sm w-50"></div>
+                    </div>
+                </div>
+                <div class="skeleton-mask-node skeleton-block-lg rounded" style="width: 54px;"></div>
+            </div>
+
+            <div class="d-flex align-items-center justify-content-between mb-2">
+                <div class="d-flex align-items-center gap-2 w-75">
+                    <div class="skeleton-mask-node rounded-circle" style="width: 28px; height: 28px; flex-shrink: 0;"></div>
+                    <div class="w-100 d-flex flex-column gap-1.5">
+                        <div class="skeleton-mask-node skeleton-text-md w-60"></div>
+                        <div class="skeleton-mask-node skeleton-text-sm w-40"></div>
+                    </div>
+                </div>
+                <div class="skeleton-mask-node skeleton-block-lg rounded" style="width: 54px;"></div>
+            </div>
+        </div>
+
+        <div class="mt-4 pt-1 d-flex align-items-center justify-content-center gap-1.5 text-secondary opacity-60" style="font-size: 11px; font-weight: 500;">
+            <i class="bi bi-shield-fill-lock"></i>
+            <span class="font-monospace text-uppercase tracking-wider">TLS 1.3 SECURE PORT LINK</span>
+        </div>
+        
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        window.addEventListener("load", function() {
+            const statusMessage = document.getElementById('syncStatusMessage');
+            
+            // Give it 300ms to show the loading screen smoothly, then hit the backend
+            setTimeout(() => {
+                if (statusMessage) {
+                    statusMessage.textContent = "Processing contractors and biometric data templates...";
+                }
+
+                fetch("{% url 'sync_all_endpoint' %}", {
+                    method: "POST",
+                    headers: {
+                        "X-CSRFToken": "{{ csrf_token }}",
+                        "Content-Type": "application/json"
+                    }
+                })
+                .then(response => {
+                    if (!response.ok) throw new Error("Synchronization engine response failure.");
+                    return response.json();
+                })
+                .then(data => {
+                    // Redirect directly to the main view once loop processing clears successfully
+                    window.location.href = "{% url 'login_view' %}";
+                })
+                .catch(error => {
+                    console.error("Sync Interruption Error:", error);
+                    if (statusMessage) {
+                        statusMessage.className = "text-danger small mb-0 fw-semibold";
+                        statusMessage.textContent = "Synchronization stalled. Redirecting back to dashboard...";
+                    }
+                    // Fallback redirect if an error occurs to unfreeze the user's viewport
+                    setTimeout(() => {
+                        window.location.href = "{% url 'login_view' %}";
+                    }, 2500);
+                });
+            }, 300);
+        });
+    </script>
+</body>
+</html>

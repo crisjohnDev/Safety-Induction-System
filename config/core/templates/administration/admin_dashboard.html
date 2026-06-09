@@ -1,0 +1,330 @@
+{% extends "assets/admin_base.html" %}
+
+{% block content %}
+<div class="dashboard-animate-fade">
+
+    <div class="d-flex align-items-center justify-content-between gap-3 mb-4 pb-2">
+        <div>
+            <h2 class="fw-bold tracking-tight text-dark mb-1" style="font-size: 24px; letter-spacing: -0.02em;">System Control Overview</h2>
+            <p class="text-muted small mb-0" style="font-size: 14px;">Monitor structural hardware status indicators alongside dynamic operational asset aggregates</p>
+        </div>
+
+        <div class="d-flex gap-2">
+            <button type="button" onclick="triggerManualSync();" class="btn btn-white bg-white border px-3 py-2 d-flex align-items-center gap-2 hover-bg-light shadow-sm" style="border-radius: 8px; font-size: 13px; font-weight: 500; border-color: var(--border) !important;">
+                <i class="bi bi-arrow-clockwise text-secondary" id="refreshIcon"></i> Sync Telemetry
+            </button>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-lg-3">
+            <div class="panel shadow-sm p-3 bg-white border rounded-3 text-start" style="border-color: var(--border) !important;">
+                <div class="d-flex align-items-center justify-content-between mb-1">
+                    <small class="text-muted text-uppercase fw-bold" style="font-size: 11px; letter-spacing: 0.5px;">Total Contractors</small>
+                    <i class="bi bi-people text-secondary" style="font-size: 14px;"></i>
+                </div>
+                <div class="fs-4 fw-bold text-dark">{{ total_contractors|default:"0" }}</div>
+            </div>
+        </div>
+
+        <div class="col-6 col-lg-3">
+            <div class="panel shadow-sm p-3 bg-white border rounded-3 text-start" style="border-color: var(--border) !important;">
+                <div class="d-flex align-items-center justify-content-between mb-1">
+                    <small class="text-muted text-uppercase fw-bold" style="font-size: 11px; letter-spacing: 0.5px;">Active Devices</small>
+                    <i class="bi bi-cpu text-secondary" style="font-size: 14px;"></i>
+                </div>
+                <div class="fs-4 fw-bold text-dark">{{ devices|length }}</div>
+            </div>
+        </div>
+
+        <div class="col-6 col-lg-3">
+            <div class="panel shadow-sm p-3 bg-white border rounded-3 text-start" style="border-color: var(--border) !important;">
+                <div class="d-flex align-items-center justify-content-between mb-1">
+                    <small class="text-muted text-uppercase fw-bold" style="font-size: 11px; letter-spacing: 0.5px;">Total Blocked</small>
+                    <i class="bi bi-shield-slash text-danger" style="font-size: 14px;"></i>
+                </div>
+                <div class="fs-4 fw-bold text-danger">{{ total_blocked|default:"0" }}</div>
+            </div>
+        </div>
+
+        <div class="col-6 col-lg-3">
+            <div class="panel shadow-sm p-3 bg-white border rounded-3 text-start" style="border-color: var(--border) !important;">
+                <div class="d-flex align-items-center justify-content-between mb-1">
+                    <small class="text-muted text-uppercase fw-bold" style="font-size: 11px; letter-spacing: 0.5px;">Licensing Alerts</small>
+                    <i class="bi bi-exclamation-triangle text-warning" style="font-size: 14px;"></i>
+                </div>
+                <div class="fs-4 fw-bold text-warning">{{ near_expiry_contractors|length }}</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="panel shadow-sm p-0 overflow-hidden bg-white border rounded-3 mb-4" style="border-color: var(--border) !important;">
+        <div class="px-4 pt-3 pb-0 border-bottom bg-light-subtle d-flex flex-column gap-2" style="border-color: var(--border) !important;">
+            <div class="d-flex align-items-center gap-2">
+                <i class="bi bi-patch-exclamation text-secondary" style="font-size: 16px;"></i>
+                <h5 class="fw-bold m-0 text-dark" style="font-size: 14px; letter-spacing: -0.01em;">Contractor License Compliance Matrix</h5>
+            </div>
+            
+            <ul class="nav nav-tabs border-0" id="complianceTabs" role="tablist" style="font-size: 13px;">
+                <li class="nav-tab-item" role="presentation">
+                    <button class="nav-link active fw-medium px-3 py-2 border-0 position-relative text-dark" id="near-expiry-tab" data-bs-toggle="tab" data-bs-target="#near-expiry" type="button" role="tab" aria-controls="near-expiry" aria-selected="true">
+                        Expiring Soon 
+                        <span class="badge rounded-pill bg-warning text-dark ms-1 fw-bold">{{ near_expiry_contractors|length }}</span>
+                    </button>
+                </li>
+                <li class="nav-tab-item" role="presentation">
+                    <button class="nav-link fw-medium px-3 py-2 border-0 position-relative text-secondary" id="expired-tab" data-bs-toggle="tab" data-bs-target="#expired" type="button" role="tab" aria-controls="expired" aria-selected="false">
+                        Already Expired
+                        <span class="badge rounded-pill bg-danger text-white ms-1 fw-bold">{{ expired_contractors|length }}</span>
+                    </button>
+                </li>
+            </ul>
+        </div>
+
+        <div class="tab-content" id="complianceTabsContent">
+            
+            <div class="tab-pane fade show active" id="near-expiry" role="tabpanel" aria-labelledby="near-expiry-tab">
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead>
+                            <tr class="text-secondary border-bottom" style="font-size: 12px; background-color: #fcfcfc; font-weight: 600; border-color: var(--border) !important;">
+                                <th class="py-2.5 ps-4 text-uppercase tracking-wider">Contractor Name</th>
+                                <th class="py-2.5 text-uppercase tracking-wider">Designated ID Code</th>
+                                <th class="py-2.5 text-uppercase tracking-wider">License Expiration Date</th>
+                                <th class="py-2.5 pe-4 text-uppercase tracking-wider text-end">Risk Factor</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for c in near_expiry_contractors %}
+                            <tr class="interface-row-transition">
+                                <td class="fw-semibold text-dark ps-4 py-2.5" style="font-size: 13.5px;">{{ c.name }}</td>
+                                <td class="py-2.5 font-monospace text-secondary small">#{{ c.id }}</td>
+                                <td class="py-2.5 text-dark font-monospace small fw-medium text-warning-emphasis">
+                                    <i class="bi bi-calendar-event me-1 text-warning"></i>{{ c.expiry_date|date:"Y-m-d" }}
+                                </td>
+                                <td class="pe-4 py-2.5 text-end">
+                                    <span class="badge bg-warning-subtle text-warning border border-warning-subtle small fw-semibold" style="font-size: 11px; padding: 3px 8px; border-radius: 4px;">Expiring Soon</span>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="4" class="text-center py-4 text-muted small">No contractor licenses expiring within the next 30 days.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="tab-pane fade" id="expired" role="tabpanel" aria-labelledby="expired-tab">
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead>
+                            <tr class="text-secondary border-bottom" style="font-size: 12px; background-color: #fcfcfc; font-weight: 600; border-color: var(--border) !important;">
+                                <th class="py-2.5 ps-4 text-uppercase tracking-wider">Contractor Name</th>
+                                <th class="py-2.5 text-uppercase tracking-wider">Designated ID Code</th>
+                                <th class="py-2.5 text-uppercase tracking-wider">Breach Date Elapsed</th>
+                                <th class="py-2.5 pe-4 text-uppercase tracking-wider text-end">Risk Factor</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for c in expired_contractors %}
+                            <tr class="interface-row-transition bg-danger-subtle bg-opacity-10">
+                                <td class="fw-semibold text-dark ps-4 py-2.5" style="font-size: 13.5px;">{{ c.name }}</td>
+                                <td class="py-2.5 font-monospace text-secondary small">#{{ c.id }}</td>
+                                <td class="py-2.5 text-danger font-monospace small fw-bold">
+                                    <i class="bi bi-calendar-x me-1"></i>{{ c.expiry_date|date:"Y-m-d" }}
+                                </td>
+                                <td class="pe-4 py-2.5 text-end">
+                                    <span class="badge bg-danger text-white small fw-bold animate-pulse-indicator" style="font-size: 11px; padding: 3px 8px; border-radius: 4px;">Revoked / Blocked</span>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="4" class="text-center py-4 text-muted small">Excellent. No expired contractor credentials discovered.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <div class="panel shadow-sm p-0 overflow-hidden bg-white border rounded-3" style="border-color: var(--border) !important;">
+        <div class="px-4 py-3 border-bottom d-flex align-items-center justify-content-between" style="background-color: #fafafa; border-color: var(--border) !important;">
+            <div class="d-flex align-items-center gap-2">
+                <span class="d-inline-block bg-success rounded-circle animate-pulse-indicator" style="width: 8px; height: 8px;"></span>
+                <h5 class="fw-bold m-0 text-dark" style="font-size: 14px; letter-spacing: -0.01em;">Biometric Hardware Terminal Hub</h5>
+            </div>
+            <span class="badge-soft badge-soft-secondary font-monospace" style="font-size: 11px;">I/O Stream Polling</span>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table align-middle mb-0" id="deviceSystemTable">
+                <thead>
+                    <tr class="text-secondary border-bottom" style="font-size: 12px; background-color: #fcfcfc; font-weight: 600; border-color: var(--border) !important;">
+                        <th class="py-3 ps-4 text-uppercase tracking-wider">Device Hardware Name</th>
+                        <th class="py-3 text-uppercase tracking-wider">IP Endpoint Address</th>
+                        <th class="py-3 text-uppercase tracking-wider">Physical Site Location</th>
+                        <th class="py-3 pe-4 text-uppercase tracking-wider text-end" style="width: 160px;">Network Status</th>
+                    </tr>
+                </thead>
+                
+                <tbody id="deviceSkeletonBody">
+                    {% for i in "123" %}
+                    <tr class="skeleton-row-height">
+                        <td class="ps-4"><div class="skeleton-mask-shimmer rounded" style="width: 160px; height: 16px;"></div></td>
+                        <td><div class="skeleton-mask-shimmer rounded font-monospace" style="width: 110px; height: 22px;"></div></td>
+                        <td><div class="skeleton-mask-shimmer rounded" style="width: 140px; height: 16px;"></div></td>
+                        <td class="pe-4"><div class="skeleton-mask-shimmer rounded ms-auto" style="width: 75px; height: 22px;"></div></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+
+                <tbody id="deviceActualBody" class="d-none">
+                    {% for d in devices %}
+                        <tr class="interface-row-transition device-row-node">
+                            <td class="fw-semibold text-dark ps-4 py-3" style="font-size: 14px;">
+                                <div class="d-flex align-items-center gap-2">
+                                    <i class="bi bi-terminal-box text-muted" style="font-size: 15px;"></i>
+                                    <span>{{ d.name }}</span>
+                                </div>
+                            </td>
+                            
+                            <td class="py-3">
+                                <span class="font-monospace text-secondary bg-light border px-2 py-1 rounded shadow-sm small" style="font-weight: 500; border-color: var(--border) !important;">
+                                    {{ d.ip_address }}
+                                </span>
+                            </td>
+
+                            <td class="text-muted py-3" style="font-size: 13px;">
+                                <div class="d-flex align-items-center gap-1.5">
+                                    <i class="bi bi-geo-alt opacity-70"></i>
+                                    <span>{{ d.location }}</span>
+                                </div>
+                            </td>
+                            
+                            <td class="pe-4 py-3 text-end">
+                                <span id="status-{{ d.id }}" class="status-node badge-soft" style="font-size: 11px; padding: 4px 10px; font-weight: 500; border-radius: 6px;">
+                                    <i class="bi bi-arrow-clockwise animate-spin-icon text-muted"></i>
+                                </span>
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="4" class="text-center py-5 text-muted">
+                                <div class="py-3">
+                                    <i class="bi bi-cpu-fill display-6 mb-3 d-block text-secondary opacity-50"></i>
+                                    <h6 class="fw-semibold text-dark mb-1">No Hardware Nodes Linked</h6>
+                                    <p class="small text-muted mb-0">No biometric polling devices detected inside current infrastructure matrix routes.</p>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<style>
+    @keyframes pageTemplateFadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes syncPulseActive { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.4; transform: scale(0.9); } }
+    @keyframes spinSyncAnimation { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    @keyframes telemetryTableShimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+    .dashboard-animate-fade { animation: pageTemplateFadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1); }
+    .animate-pulse-indicator { animation: syncPulseActive 2s infinite ease-in-out; }
+    .animate-spin-icon { animation: spinSyncAnimation 0.8s linear infinite; }
+    
+    .interface-row-transition { transition: background-color 0.15s ease; }
+    .interface-row-transition:hover { background-color: #fafbfc; }
+    .table > :not(caption) > * > * { border-bottom: 1px solid var(--border) !important; }
+    .btn-white:hover { background-color: #f8f9fa !important; }
+
+    /* Nav active border stylings overrides */
+    .nav-tabs .nav-link.active {
+        border-bottom: 2px solid #212529 !important;
+        font-weight: 600 !important;
+    }
+    .nav-tabs .nav-link.active span {
+         opacity: 1;
+    }
+
+    /* Shimmer Skeleton Engine Styles */
+    .skeleton-mask-shimmer {
+        background: linear-gradient(90deg, #f2f2f2 25%, #e6e6e6 50%, #f2f2f2 75%);
+        background-size: 200% 100%;
+        animation: telemetryTableShimmer 1.4s infinite linear;
+    }
+    .skeleton-row-height td { padding: 19px 12px; }
+</style>
+
+<script>
+const skeletonBody = document.getElementById('deviceSkeletonBody');
+const actualBody = document.getElementById('deviceActualBody');
+const syncBtnIcon = document.getElementById('refreshIcon');
+
+function updateDeviceStatus(isManual = false) {
+    if (syncBtnIcon) syncBtnIcon.classList.add('animate-spin-icon');
+
+    fetch("{% url 'device_status_api' %}")
+    .then(response => response.json())
+    .then(data => {
+        data.forEach(device => {
+            const badge = document.getElementById(`status-${device.id}`);
+            if (!badge) return;
+
+            if (device.status) {
+                badge.className = 'badge-soft badge-soft-success';
+                badge.style.cssText = 'font-size: 11px; padding: 4px 10px; font-weight: 500; border-radius: 6px;';
+                badge.innerHTML = '<i class="bi bi-check-circle-fill me-1"></i>Online';
+            } else {
+                badge.className = 'badge-soft bg-danger-subtle text-danger border-danger-subtle';
+                badge.style.cssText = 'font-size: 11px; padding: 4px 10px; font-weight: 500; border-radius: 6px;';
+                badge.innerHTML = '<i class="bi bi-x-circle-fill me-1"></i>Offline';
+            }
+        });
+
+        if (skeletonBody && actualBody) {
+            skeletonBody.classList.add('d-none');
+            actualBody.classList.remove('d-none');
+        }
+    })
+    .catch(err => console.error("Hardware streaming sync interruption:", err))
+    .finally(() => {
+        if (syncBtnIcon) {
+            setTimeout(() => syncBtnIcon.classList.remove('animate-spin-icon'), isManual ? 600 : 300);
+        }
+    });
+}
+
+function triggerManualSync() {
+    if (skeletonBody && actualBody) {
+        actualBody.classList.add('d-none');
+        skeletonBody.classList.remove('d-none');
+    }
+    updateDeviceStatus(true);
+}
+
+// Simple internal tab-toggle helper script line
+document.querySelectorAll('#complianceTabs button').forEach(button => {
+    button.addEventListener('click', (e) => {
+        document.querySelectorAll('#complianceTabs button').forEach(btn => {
+            btn.classList.remove('active', 'text-dark');
+            btn.classList.add('text-secondary');
+        });
+        e.target.classList.add('active', 'text-dark');
+        e.target.classList.remove('text-secondary');
+    });
+});
+
+document.addEventListener("DOMContentLoaded", function() {
+    setTimeout(() => updateDeviceStatus(false), 450);
+});
+
+setInterval(() => updateDeviceStatus(false), 5000);
+</script>
+{% endblock %}

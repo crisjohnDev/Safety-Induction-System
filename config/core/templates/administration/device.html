@@ -1,0 +1,89 @@
+{% extends "assets/admin_base.html" %}
+
+{% block content %}
+<!-- TOPBAR / ACTION HEADER -->
+<div class="topbar">
+    <div>
+        <div class="title">
+            {% if device %}Edit Device Details{% else %}Register New Device{% endif %}
+        </div>
+        <div class="subtitle">Provide network parameters and physical hardware location assignment</div>
+    </div>
+
+    <a href="{% url 'device_list' %}" class="btn btn-outline-secondary btn-sm px-3 py-2 d-flex align-items-center gap-2" style="border-radius: 8px; text-decoration: none; font-size: 13px;">
+        <i class="bi bi-arrow-left"></i> Go Back
+    </a>
+</div>
+
+<!-- FORM CONTROLLER PANEL -->
+<div class="row justify-content-start">
+    <div class="col-12 col-xl-6">
+        <div class="panel mt-0 shadow-sm">
+            <form method="POST" autocomplete="off">
+                {% csrf_token %}
+                
+                <!-- Device Name Field -->
+                <div class="mb-3">
+                    <label for="id_name" class="form-label text-muted small fw-bold text-uppercase tracking-wider" style="font-size: 11px;">Device Name</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light border-end-0 text-muted" style="border-radius: 8px 0 0 8px;"><i class="bi bi-cpu"></i></span>
+                        <input 
+                            type="text" 
+                            id="id_name"
+                            name="name" 
+                            value="{{ device.name|default:'' }}" 
+                            class="form-control border-start-0 ps-1" 
+                            placeholder="e.g., ESP32-LPG-Sensor" 
+                            required
+                            style="border-radius: 0 8px 8px 0; font-size: 14px;">
+                    </div>
+                </div>
+
+                <!-- IP Address Field -->
+                <div class="mb-3">
+                    <label for="id_ip_address" class="form-label text-muted small fw-bold text-uppercase tracking-wider" style="font-size: 11px;">IP Address</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light border-end-0 text-muted" style="border-radius: 8px 0 0 8px;"><i class="bi bi-globe"></i></span>
+                        <input 
+                            type="text" 
+                            id="id_ip_address"
+                            name="ip_address" 
+                            value="{{ device.ip_address|default:'' }}" 
+                            class="form-control border-start-0 ps-1 font-monospace text-secondary" 
+                            placeholder="e.g., 192.168.1.50" 
+                            required
+                            style="border-radius: 0 8px 8px 0; font-size: 14px;">
+                    </div>
+                </div>
+
+                <!-- Device Location Field -->
+                <div class="mb-4">
+                    <label for="id_location" class="form-label text-muted small fw-bold text-uppercase tracking-wider" style="font-size: 11px;">Device Location</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light border-end-0 text-muted" style="border-radius: 8px 0 0 8px;"><i class="bi bi-geo-alt"></i></span>
+                        <input 
+                            type="text" 
+                            id="id_location"
+                            name="location" 
+                            value="{{ device.location|default:'' }}" 
+                            class="form-control border-start-0 ps-1" 
+                            placeholder="e.g., Server Room B / Kitchen" 
+                            required
+                            style="border-radius: 0 8px 8px 0; font-size: 14px;">
+                    </div>
+                </div>
+
+                <!-- Form Action Triggers -->
+                <div class="d-flex align-items-center justify-content-end gap-2 border-top pt-3">
+                    <a href="{% url 'device_list' %}" class="btn btn-light border px-4 py-2 fw-medium" style="border-radius: 8px; font-size: 14px; text-decoration: none;">
+                        Cancel
+                    </a>
+                    <button type="submit" class="btn btn-dark px-4 py-2 fw-medium d-flex align-items-center gap-2" style="border-radius: 8px; font-size: 14px;">
+                        <i class="bi bi-check-lg"></i> Save Changes
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

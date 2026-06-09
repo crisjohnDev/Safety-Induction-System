@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign In — MR Safety & Security System</title>
+    
+    <!-- Core UI Framework Component CDNs -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    
+    <!-- Elegant Global Font System Declarations -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- COMPACT STYLING SHEET ENGINE ENCLOSURE -->
+    <style>
+        :root {
+            --border: #e4e4e7;
+            --bg-dark-core: #111416;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #ffffff;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .font-monospace {
+            font-family: 'JetBrains Mono', monospace !important;
+        }
+
+        /* Full view resets variables */
+        .login-viewport-container {
+            min-height: 100vh;
+            background-color: #fff;
+        }
+
+        /* Left panel premium layout metrics */
+        .branding-column {
+            background-color: var(--bg-dark-core);
+            background-image: radial-gradient(at 0% 0%, #1e2429 0px, transparent 50%), radial-gradient(at 100% 100%, #171c20 0px, transparent 50%);
+            box-shadow: inset -10px 0 30px rgba(0,0,0,0.15);
+        }
+        
+        .branding-mesh-overlay {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            opacity: 0.03;
+            background-image: linear-gradient(#fff 1px, transparent 1px), linear-gradient(90deg, #fff 1px, transparent 1px);
+            background-size: 24px 24px;
+            pointer-events: none;
+        }
+
+        /* Input Group interactive focus overrides */
+        .auth-input-group {
+            border-color: var(--border) !important;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+        .auth-input-group:focus-within {
+            border-color: var(--bg-dark-core) !important;
+            box-shadow: 0 0 0 3px rgba(17, 20, 22, 0.08) !important;
+        }
+
+        /* Micro utilities links overrides */
+        .hover-text-dark:hover {
+            color: var(--bg-dark-core) !important;
+        }
+        
+        .btn-dark-custom {
+            background-color: var(--bg-dark-core) !important;
+            border-color: var(--bg-dark-core) !important;
+            color: #ffffff !important;
+            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .btn-dark-custom:hover {
+            background-color: #212529 !important;
+            border-color: #212529 !important;
+            transform: translateY(-0.5px);
+        }
+    </style>
+</head>
+<body>
+
+<div class="container-fluid p-0 login-viewport-container">
+    <div class="row g-0 min-vh-100">
+        
+        <!-- COLUMN 1: BRANDING & SYSTEM IDENTITY CANVASES -->
+        <div class="col-lg-6 d-none d-lg-flex flex-column justify-content-between p-5 position-relative overflow-hidden branding-column">
+            <!-- Subtle Background Mesh Layer -->
+            <div class="branding-mesh-overlay"></div>
+            
+            <!-- Top Logo/Meta Asset Tag -->
+            <div class="position-relative z-2 d-flex align-items-center gap-2">
+                <div class="bg-white rounded-2 d-flex align-items-center justify-content-center shadow-sm" style="width: 32px; height: 32px;">
+                    <i class="bi bi-shield-lock-fill text-dark" style="font-size: 16px;"></i>
+                </div>
+                <span class="text-white font-monospace small tracking-wider fw-semibold text-uppercase" style="font-size: 11px;">MR Infrastructure Hub</span>
+            </div>
+            
+            <!-- Main Title Core Context -->
+            <div class="position-relative z-2 my-auto">
+                <h1 class="display-5 fw-bold text-white tracking-tight mb-3" style="letter-spacing: -0.03em; line-height: 1.1;">
+                    MR Safety and <br><span class="text-white-50">Security System</span>
+                </h1>
+                <p class="text-light text-opacity-70 lead mb-0" style="font-size: 15px; max-width: 420px; line-height: 1.5;">
+                    Centralized biometric logging, contractor compliance auditing, and live site management telemetries.
+                </p>
+            </div>
+            
+            <!-- Bottom Legal Integrity Footer Notice -->
+            <div class="position-relative z-2 text-light text-opacity-40 font-monospace small" style="font-size: 11px;">
+                &copy; 2026 MR Group. Secure Environment Authorization Required.
+            </div>
+        </div>
+
+        <!-- COLUMN 2: SECURE AUTHENTICATION CONTROLLER FORM -->
+        <div class="col-lg-6 d-flex flex-column justify-content-center align-items-center p-4 p-md-5 bg-white">
+            <div class="auth-form-wrapper w-100" style="max-width: 400px;">
+                
+                <!-- Form Mobile-Only Header Element -->
+                <div class="d-lg-none mb-4 pb-2">
+                    <div class="d-flex align-items-center gap-2 mb-2">
+                        <i class="bi bi-shield-lock-fill text-dark fs-4"></i>
+                        <span class="font-monospace small tracking-wider fw-bold text-uppercase text-muted" style="font-size: 11px;">MR Infrastructure</span>
+                    </div>
+                    <h3 class="fw-bold text-dark tracking-tight" style="font-size: 24px; letter-spacing: -0.02em;">MR Safety & Security</h3>
+                </div>
+
+                <!-- Form Desktop Header Element -->
+                <div class="d-none d-lg-block mb-4 pb-2">
+                    <h2 class="fw-bold text-dark tracking-tight mb-1" style="font-size: 24px; letter-spacing: -0.02em;">Account Sign In</h2>
+                    <p class="text-muted small mb-0" style="font-size: 13px;">Provide your administrator authorization credentials to clear entry checkpoints.</p>
+                </div>
+
+                <!-- Live Client Error Alert Element Template (Hidden by default) -->
+                <div id="errorNotificationBox" class="alert alert-danger d-none align-items-center gap-2 border-0 rounded-3 mb-4 py-2.5 px-3 shadow-sm" role="alert" style="font-size: 13px; background-color: #fdf2f2; color: #9b1c1c;">
+                    <i class="bi bi-exclamation-triangle-fill fs-6"></i>
+                    <div class="fw-medium" id="errorMessageText">Invalid token parameters verified.</div>
+                </div>
+
+                <!-- Form Pipeline Element -->
+                <form id="standaloneLoginForm" autocomplete="off" class="needs-validation" novalidate>
+                    
+                    <!-- INPUT FIELD: USERNAME ACCESS TOKEN -->
+                    <div class="mb-3">
+                        <label for="username" class="form-label text-secondary fw-semibold mb-1.5" style="font-size: 11px; letter-spacing: 0.5px; text-uppercase;">Username / Serial</label>
+                        <div class="input-group bg-white border rounded-3 overflow-hidden auth-input-group shadow-sm">
+                            <span class="input-group-text bg-white border-0 text-muted pe-1">
+                                <i class="bi bi-person-badge" style="font-size: 14px;"></i>
+                            </span>
+                            <input 
+                                type="text" 
+                                id="username" 
+                                name="username" 
+                                class="form-control border-0 bg-white ps-2 shadow-none font-monospace" 
+                                placeholder="e.g., admin_mr" 
+                                style="font-size: 13.5px; height: 42px;" 
+                                required>
+                        </div>
+                    </div>
+
+                    <!-- INPUT FIELD: SECURE ACCOUNT PASSWORD -->
+                    <div class="mb-4">
+                        <div class="d-flex justify-content-between align-items-center mb-1.5">
+                            <label for="password" class="form-label text-secondary fw-semibold mb-0" style="font-size: 11px; letter-spacing: 0.5px; text-uppercase;">Password Token</label>
+                            <a href="#" class="text-decoration-none small text-muted hover-text-dark" style="font-size: 11.5px; font-weight: 500;">Forgot Password?</a>
+                        </div>
+                        <div class="input-group bg-white border rounded-3 overflow-hidden auth-input-group shadow-sm">
+                            <span class="input-group-text bg-white border-0 text-muted pe-1">
+                                <i class="bi bi-key" style="font-size: 14px;"></i>
+                            </span>
+                            <input 
+                                type="password" 
+                                id="password" 
+                                name="password" 
+                                class="form-control border-0 bg-white ps-2 shadow-none" 
+                                placeholder="&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;" 
+                                style="font-size: 13.5px; height: 42px; letter-spacing: 0.1em;" 
+                                required>
+                            <!-- Visibility Toggle Eye Option -->
+                            <button class="btn border-0 bg-white text-muted px-3" type="button" id="passwordVisibilityToggle">
+                                <i class="bi bi-eye" id="toggleEyeIcon" style="font-size: 14px;"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- SUBMISSION GATE TRIGGER CONTAINER -->
+                    <button type="submit" class="btn btn-dark-custom w-100 d-flex align-items-center justify-content-center gap-2 shadow-sm fw-semibold" style="height: 44px; border-radius: 8px; font-size: 14px;">
+                        <span>Login</span>
+                        <i class="bi bi-arrow-right small"></i>
+                    </button>
+                </form>
+                
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<!-- Core Bootstrap JavaScript Bundle CDN -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+<!-- CLIENT INPUT INTERACTION DOM EXTENSION ENGINE -->
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        const toggleButton = document.getElementById('passwordVisibilityToggle');
+        const passwordField = document.getElementById('password');
+        const eyeIcon = document.getElementById('toggleEyeIcon');
+        const loginForm = document.getElementById('standaloneLoginForm');
+        const errorBox = document.getElementById('errorNotificationBox');
+        const errorText = document.getElementById('errorMessageText');
+
+        // 1. PASSWORD SHOW/HIDE TOGGLE MANAGEMENT
+        if (toggleButton && passwordField && eyeIcon) {
+            toggleButton.addEventListener('click', function() {
+                const isPassword = passwordField.getAttribute('type') === 'password';
+                passwordField.setAttribute('type', isPassword ? 'text' : 'password');
+                
+                if (isPassword) {
+                    eyeIcon.classList.remove('bi-eye');
+                    eyeIcon.classList.add('bi-eye-slash');
+                    passwordField.style.letterSpacing = 'normal';
+                } else {
+                    eyeIcon.classList.remove('bi-eye-slash');
+                    eyeIcon.classList.add('bi-eye');
+                    passwordField.style.letterSpacing = '0.1em';
+                }
+            });
+        }
+
+        // 2. FORM VALIDATION INTERCEPTOR EXAMPLE
+        if (loginForm) {
+            loginForm.addEventListener('submit', function(event) {
+                if (!loginForm.checkValidity()) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    
+                    // Display micro UI warning toast message
+                    if(errorBox && errorText) {
+                        errorText.textContent = "Please fill out all credential access tokens completely.";
+                        errorBox.classList.remove('d-none');
+                        errorBox.classList.add('d-flex');
+                    }
+                }
+                loginForm.classList.add('was-validated');
+            }, false);
+        }
+    });
+</script>
+</body>
+</html>

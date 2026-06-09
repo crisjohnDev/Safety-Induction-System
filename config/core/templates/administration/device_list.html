@@ -1,0 +1,118 @@
+{% extends "assets/admin_base.html" %}
+
+{% block content %}
+<!-- TOPBAR / ACTION HEADER -->
+<div class="topbar">
+    <div>
+        <div class="title">Device Management</div>
+        <div class="subtitle">Monitor and configure connected system hardware</div>
+    </div>
+
+    <a href="{% url 'device_add' %}" class="btn btn-dark btn-sm px-3 py-2 d-flex align-items-center gap-2" style="border-radius: 8px; text-decoration: none;">
+        <i class="bi bi-plus-lg"></i> Add Device
+    </a>
+</div>
+
+<!-- DATA PANEL -->
+<div class="panel">
+    <div class="table-responsive">
+        <table class="table align-middle table-hover mb-0">
+            <thead>
+                <tr>
+                    <th class="border-bottom-0">Device Name</th>
+                    <th class="border-bottom-0">IP Address</th>
+                    <th class="border-bottom-0">Device Location</th>
+                    <th class="border-bottom-0 text-end">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for d in devices %}
+                    <tr>
+                        <td class="fw-medium">
+                            <i class="bi bi-cpu text-muted me-2"></i>{{ d.name }}
+                        </td>
+                        <td>
+                            <code class="text-secondary small font-monospace bg-light px-2 py-1 rounded" style="border: 1px solid var(--border);">{{ d.ip_address }}</code>
+                        </td>
+                        <td class="text-muted">
+                            <i class="bi bi-geo-alt small me-1"></i>{{ d.location }}
+                        </td>
+                        <td class="text-end">
+                            <div class="d-inline-flex gap-2">
+                                <a href="{% url 'device_edit' d.id %}" class="btn btn-sm btn-light border px-2 py-1" style="border-radius: 6px; text-decoration: none; font-size: 13px;">
+                                    <i class="bi bi-pencil"></i> Update
+                                </a>
+                                <button 
+                                    type="button"
+                                    class="btn btn-sm btn-light border text-danger px-2 py-1 delete-btn" 
+                                    style="border-radius: 6px; font-size: 13px;"
+                                    data-url="{% url 'device_delete' d.id %}"
+                                    data-id="{{ d.id }}" 
+                                    data-name="{{ d.name }}">
+                                    <i class="bi bi-trash"></i> Delete
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="4" class="text-center py-5 text-muted">
+                            <i class="bi bi-hdd-network display-6 mb-2 d-block text-secondary"></i>
+                            No devices registered yet. Click "Add Device" to begin setup.
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Bootstrap 5 Delete Modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" style="max-width: 400px;">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 16px;">
+            <div class="modal-body p-4 text-center">
+                <div class="text-danger bg-danger-subtle d-inline-flex align-items-center justify-content-center mb-3 rounded-circle" style="width: 56px; height: 56px; font-size: 24px;">
+                    <i class="bi bi-exclamation-triangle"></i>
+                </div>
+                <h5 class="fw-bold text-dark mb-2" id="deleteModalLabel">Delete Device</h5>
+                <p class="text-muted small mb-4">
+                    Are you sure you want to delete <strong id="deviceName" class="text-dark"></strong>? This action cannot be undone.
+                </p>
+                <div class="d-flex gap-2 justify-content-center">
+                    <button type="button" class="btn btn-light border w-50 py-2 fw-medium" data-bs-dismiss="modal" style="border-radius: 8px; font-size: 14px;">
+                        Cancel
+                    </button>
+                    <form id="deleteForm" method="POST" class="w-50">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-danger w-100 py-2 fw-medium" style="border-radius: 8px; font-size: 14px;">
+                            Confirm Delete
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Native Modal Handling Script -->
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const deleteModal = new bootstrap.Modal(document.getElementById('deleteModal'));
+    const deleteForm = document.getElementById('deleteForm');
+    const deviceNameSpan = document.getElementById('deviceName');
+
+    document.querySelectorAll('.delete-btn').forEach(button => {
+        button.addEventListener('click', function () {
+            const url = this.getAttribute('data-url');
+            const name = this.getAttribute('data-name');
+
+            deleteForm.action = url;
+            deviceNameSpan.textContent = name;
+
+            deleteModal.show();
+        });
+    });
+});
+</script>
+{% endblock %}
